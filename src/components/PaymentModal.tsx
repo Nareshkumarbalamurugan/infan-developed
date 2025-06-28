@@ -28,21 +28,7 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
         notes: { contentId: content.id, contentTitle: content.title },
       }) as any;
 
-      // TypeScript: tell TS about Razorpay on window
-      // @ts-ignore
-
-      // 2. Load Razorpay script if not already loaded
-      // @ts-ignore
-      if (!window.Razorpay) {
-        await new Promise(resolve => {
-          const script = document.createElement('script');
-          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-          script.onload = resolve;
-          document.body.appendChild(script);
-        });
-      }
-
-      // 3. Open Razorpay Checkout
+      // 2. Open Razorpay Checkout
       const options = {
         key: 'rzp_test_Qyeuq8WMWyUtaj', // TODO: Replace with your Razorpay public key
         amount: order.amount,
@@ -64,9 +50,17 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
           creatorId: content.creatorId || content.creatorName || "demo-creator",
         },
         theme: { color: '#ff9800' },
+        modal: {
+          ondismiss: () => {
+            // Close the PaymentModal and remove any overlay when Razorpay modal is closed
+            onClose();
+          }
+        }
       };
       // @ts-ignore
       const rzp = new window.Razorpay(options);
+      // Close your PaymentModal immediately so only Razorpay modal is visible
+      onClose();
       rzp.open();
       setIsProcessing(false);
     } catch (err) {

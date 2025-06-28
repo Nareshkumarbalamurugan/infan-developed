@@ -8,18 +8,25 @@ import ViewerDashboard from "@/components/ViewerDashboard";
 
 const Index = () => {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
-  const [userType, setUserType] = useState(null);
+  const [currentUser, setCurrentUser] = useState(() => {
+    const saved = localStorage.getItem('currentUser');
+    return saved ? JSON.parse(saved) : null;
+  });
+  const [userType, setUserType] = useState(() => localStorage.getItem('userType'));
 
   const handleLogin = (user, type) => {
     setCurrentUser(user);
     setUserType(type);
     setIsLoginOpen(false);
+    localStorage.setItem('currentUser', JSON.stringify(user));
+    localStorage.setItem('userType', type);
   };
 
   const handleLogout = () => {
     setCurrentUser(null);
     setUserType(null);
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('userType');
   };
 
   if (currentUser) {
@@ -95,11 +102,26 @@ const Index = () => {
         </div>
       </section>
 
+
       <LoginModal 
         isOpen={isLoginOpen} 
         onClose={() => setIsLoginOpen(false)}
         onLogin={handleLogin}
       />
+
+      {/* Footer with policy links */}
+      <footer className="bg-white border-t border-orange-100 mt-12">
+        <div className="container mx-auto px-4 py-6 flex flex-col md:flex-row justify-center md:justify-between items-center gap-2 text-sm text-gray-600">
+          <div className="flex flex-wrap gap-4 justify-center">
+            <a href="/ContactUs" className="hover:text-orange-600 underline">Contact Us</a>
+            <a href="/ShippingPolicy" className="hover:text-orange-600 underline">Shipping Policy</a>
+            <a href="/TermsAndConditions" className="hover:text-orange-600 underline">Terms & Conditions</a>
+            <a href="/CancellationsAndRefunds" className="hover:text-orange-600 underline">Cancellations & Refunds</a>
+            <a href="/PrivacyPolicy" className="hover:text-orange-600 underline">Privacy Policy</a>
+          </div>
+          <div className="mt-2 md:mt-0">&copy; {new Date().getFullYear()} INFAN. All rights reserved.</div>
+        </div>
+      </footer>
     </div>
   );
 };
