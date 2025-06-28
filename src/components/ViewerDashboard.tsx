@@ -20,7 +20,7 @@ const ViewerDashboard = ({ user, onLogout }) => {
       description: "Fashion & Lifestyle Creator",
       followers: "12.5K",
       content: [
-        { id: 1, title: "Premium Photo Set", price: 200, type: "photo", preview: true },
+        { id: 1, title: "Premium Photo Set", price: 5, type: "photo", preview: true },
         { id: 2, title: "Behind the Scenes Video", price: 150, type: "video", preview: false },
         { id: 3, title: "Exclusive Tutorial", price: 300, type: "video", preview: false }
       ]
