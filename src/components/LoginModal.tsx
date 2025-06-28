@@ -1,5 +1,8 @@
 
 import { useState } from 'react';
+import { auth, db } from "../lib/firebase";
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
+import { doc, setDoc } from "firebase/firestore";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,10 +22,8 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
   });
   const { toast } = useToast();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // Simple validation
     if (!formData.email || !formData.password) {
       toast({
         title: "Error",
@@ -31,7 +32,6 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
       });
       return;
     }
-
     if (!isLogin && !formData.name) {
       toast({
         title: "Error",
@@ -40,7 +40,6 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
       });
       return;
     }
-
     if (!isLogin && activeTab === 'creator' && !formData.upiId) {
       toast({
         title: "Error",
@@ -49,22 +48,45 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
       });
       return;
     }
-
-    // Mock user data
-    const user = {
-      id: Date.now(),
-      email: formData.email,
-      name: formData.name || formData.email.split('@')[0],
-      upiId: formData.upiId || null,
-      walletBalance: activeTab === 'creator' ? 3250 : 0
-    };
-
-    toast({
-      title: "Success!",
-      description: `Welcome ${user.name}!`,
-    });
-
-    onLogin(user, activeTab);
+    try {
+      let userCred;
+      if (isLogin) {
+        userCred = await signInWithEmailAndPassword(auth, formData.email, formData.password);
+      } else {
+        userCred = await createUserWithEmailAndPassword(auth, formData.email, formData.password);
+        // Store user details in Firestore
+        const user = userCred.user;
+        if (activeTab === 'creator') {
+          await setDoc(doc(db, "creators", user.uid), {
+            uid: user.uid,
+            name: formData.name,
+            email: formData.email,
+            upiId: formData.upiId,
+            createdAt: new Date(),
+            walletBalance: 0
+          });
+        } else {
+          await setDoc(doc(db, "viewers", user.uid), {
+            uid: user.uid,
+            name: formData.name,
+            email: formData.email,
+            createdAt: new Date()
+          });
+        }
+      }
+      const user = userCred.user;
+      toast({
+        title: "Success!",
+        description: `Welcome ${user.email}!`,
+      });
+      onLogin(user, activeTab);
+    } catch (err) {
+      toast({
+        title: "Authentication Error",
+        description: err.message,
+        variant: "destructive"
+      });
+    }
   };
 
   const handleInputChange = (field, value) => {

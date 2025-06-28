@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { createOrder } from "../lib/api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,34 +16,67 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
 
   const handlePayment = async () => {
     setIsProcessing(true);
-    
-    // Simulate Razorpay payment flow
     toast({
       title: "Processing Payment...",
       description: "Please wait while we process your payment",
     });
+    try {
+      // 1. Call backend to create Razorpay order
+      const order = await createOrder({
+        amount: content.price,
+        creatorId: content.creatorId || content.creatorName || "demo-creator",
+        notes: { contentId: content.id, contentTitle: content.title },
+      }) as any;
 
-    // Simulate API call delay
-    setTimeout(() => {
-      // Simulate successful payment
-      const success = Math.random() > 0.1; // 90% success rate
-      
-      if (success) {
-        onPaymentSuccess(content.id);
-        toast({
-          title: "Payment Successful!",
-          description: `You have successfully unlocked "${content.title}"`,
-        });
-      } else {
-        toast({
-          title: "Payment Failed",
-          description: "Please try again later",
-          variant: "destructive"
+      // TypeScript: tell TS about Razorpay on window
+      // @ts-ignore
+
+      // 2. Load Razorpay script if not already loaded
+      // @ts-ignore
+      if (!window.Razorpay) {
+        await new Promise(resolve => {
+          const script = document.createElement('script');
+          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          script.onload = resolve;
+          document.body.appendChild(script);
         });
       }
-      
+
+      // 3. Open Razorpay Checkout
+      const options = {
+        key: 'YOUR_RAZORPAY_KEY_ID', // TODO: Replace with your Razorpay public key
+        amount: order.amount,
+        currency: order.currency,
+        order_id: order.id,
+        name: 'INFAN',
+        description: 'Unlock Content',
+        handler: function (response) {
+          toast({
+            title: "Payment Initiated!",
+            description: `Payment ID: ${response.razorpay_payment_id}`,
+          });
+        },
+        prefill: {
+          email: content.viewerEmail || '',
+        },
+        notes: {
+          contentId: content.id,
+          creatorId: content.creatorId || content.creatorName || "demo-creator",
+        },
+        theme: { color: '#ff9800' },
+      };
+      // @ts-ignore
+      const rzp = new window.Razorpay(options);
+      rzp.open();
       setIsProcessing(false);
-    }, 2000);
+    } catch (err) {
+      toast({
+        title: "Payment Failed",
+        description: err.message || "Please try again later",
+        variant: "destructive"
+      });
+      setIsProcessing(false);
+    }
   };
 
   const paymentMethods = [

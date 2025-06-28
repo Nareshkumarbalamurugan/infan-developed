@@ -265,7 +265,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
                 <CardContent>
                   <div className="space-y-4">
                     <div className="p-3 bg-gray-50 rounded border">
-                      <p className="text-sm text-gray-600">infan.com/u/{user.name.toLowerCase()}</p>
+                      <p className="text-sm text-gray-600">infan.com/u/{typeof user.name === 'string' ? user.name.toLowerCase() : ''}</p>
                     </div>
                     <Button variant="outline" className="w-full">
                       <Share className="w-4 h-4 mr-2" />
