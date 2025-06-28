@@ -1,5 +1,6 @@
 // src/lib/api.js
-const API_BASE = "http://localhost:5001/api"; // Change if deploying
+// Use relative API base for production and local static serving
+const API_BASE = "/api";
 
 export async function apiFetch(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`,

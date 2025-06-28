@@ -3,6 +3,8 @@ import express from 'express';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import { updateWallet } from '../utils/wallet.js';
+import { db } from '../lib/db.js';
+import { razorpayxPayout } from '../utils/razorpayx_payout.js';
 import admin from 'firebase-admin';
 
 dotenv.config();
@@ -55,6 +57,26 @@ router.post(
         const amount = payment.amount / 100;
         await updateWallet(creatorId, amount);
         console.log('Wallet updated for creator:', creatorId);
+
+        // Fetch creator profile from Firestore
+        const creatorDoc = await db.collection('creators').doc(creatorId).get();
+        if (!creatorDoc.exists) {
+          console.error('Creator profile not found for payout:', creatorId);
+        } else {
+          const { name, email, upi } = creatorDoc.data();
+          if (!name || !email || !upi) {
+            console.error('Missing payout details for creator:', creatorId);
+          } else {
+            // Payout 88% to creator's UPI
+            try {
+              const payoutAmount = amount * 0.88;
+              const payoutResult = await razorpayxPayout({ name, email, upi, amount: payoutAmount });
+              console.log('Payout success:', payoutResult.id);
+            } catch (payoutErr) {
+              console.error('Payout failed:', payoutErr.response?.data || payoutErr);
+            }
+          }
+        }
       }
       res.status(200).send('Webhook received');
     } catch (err) {

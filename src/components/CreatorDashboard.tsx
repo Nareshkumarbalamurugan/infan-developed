@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,29 +16,34 @@ const CreatorDashboard = ({ user, onLogout }) => {
     description: '',
     price: ''
   });
-  const [contents, setContents] = useState([
-    {
-      id: 1,
-      title: "Premium Photo Set 1",
-      description: "Exclusive content for subscribers",
-      price: 200,
-      unlocks: 15,
-      earnings: 3000
-    },
-    {
-      id: 2,
-      title: "Behind the Scenes Video",
-      description: "Special behind the scenes content",
-      price: 150,
-      unlocks: 8,
-      earnings: 1200
-    }
-  ]);
+  const [contents, setContents] = useState([]);
+  // Load contents from Firestore on mount
+  useEffect(() => {
+    const fetchContents = async () => {
+      try {
+        const { db } = await import("../lib/firebase");
+        const { collection, getDocs, query, where, orderBy } = await import("firebase/firestore");
+        // You can use a global 'contents' collection or per-user subcollection
+        const q = query(
+          collection(db, "contents"),
+          where("creatorId", "==", user.id || user.uid || user.email),
+          orderBy("createdAt", "desc")
+        );
+        const snap = await getDocs(q);
+        setContents(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      } catch (err) {
+        // Ignore errors for now
+      }
+    };
+    fetchContents();
+  }, [user]);
+  const [uploading, setUploading] = useState(false);
+  const [file, setFile] = useState(null);
+  const fileInputRef = useRef(null);
   const { toast } = useToast();
 
-  const handleUpload = (e) => {
+  const handleUpload = async (e) => {
     e.preventDefault();
-    
     if (!uploadData.title || !uploadData.price) {
       toast({
         title: "Error",
@@ -47,23 +52,65 @@ const CreatorDashboard = ({ user, onLogout }) => {
       });
       return;
     }
+    if (!file) {
+      toast({
+        title: "Error",
+        description: "Please select a file to upload",
+        variant: "destructive"
+      });
+      return;
+    }
+    setUploading(true);
+    try {
+      // Firebase Storage upload
+      const { storage } = await import("../lib/firebase");
+      const { ref, uploadBytes, getDownloadURL } = await import("firebase/storage");
+      const storageRef = ref(storage, `media/${user.id || user.uid || user.email}/${file.name}`);
+      await uploadBytes(storageRef, file);
+      const downloadURL = await getDownloadURL(storageRef);
 
-    const newContent = {
-      id: Date.now(),
-      title: uploadData.title,
-      description: uploadData.description,
-      price: parseInt(uploadData.price),
-      unlocks: 0,
-      earnings: 0
-    };
-
-    setContents(prev => [newContent, ...prev]);
-    setUploadData({ title: '', description: '', price: '' });
-    
-    toast({
-      title: "Success!",
-      description: "Content uploaded successfully",
-    });
+      // Save metadata to Firestore
+      const { db } = await import("../lib/firebase");
+      const { addDoc, collection, serverTimestamp } = await import("firebase/firestore");
+      const docRef = await addDoc(collection(db, "contents"), {
+        creatorId: user.id || user.uid || user.email,
+        title: uploadData.title,
+        description: uploadData.description,
+        price: parseInt(uploadData.price),
+        mediaUrl: downloadURL,
+        fileName: file.name,
+        unlocks: 0,
+        earnings: 0,
+        createdAt: serverTimestamp(),
+      });
+      setContents(prev => [{
+        id: docRef.id,
+        creatorId: user.id || user.uid || user.email,
+        title: uploadData.title,
+        description: uploadData.description,
+        price: parseInt(uploadData.price),
+        mediaUrl: downloadURL,
+        fileName: file.name,
+        unlocks: 0,
+        earnings: 0,
+        createdAt: new Date(),
+      }, ...prev]);
+      setUploadData({ title: '', description: '', price: '' });
+      setFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      toast({
+        title: "Success!",
+        description: "Content uploaded successfully",
+      });
+    } catch (err) {
+      toast({
+        title: "Upload failed",
+        description: err.message || String(err),
+        variant: "destructive"
+      });
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleWithdraw = () => {
@@ -200,11 +247,18 @@ const CreatorDashboard = ({ user, onLogout }) => {
                   </div>
                   <div className="border-2 border-dashed border-orange-200 rounded-lg p-8 text-center">
                     <Upload className="w-12 h-12 text-orange-400 mx-auto mb-4" />
-                    <p className="text-gray-600">Drag and drop files here, or browse</p>
-                    <p className="text-sm text-gray-400 mt-2">Support images, videos up to 50MB</p>
+                    <input
+                      type="file"
+                      accept="image/*,video/*"
+                      ref={fileInputRef}
+                      onChange={e => setFile(e.target.files[0])}
+                      className="mb-2"
+                    />
+                    <p className="text-gray-600">Select an image or video to upload (max 50MB)</p>
+                    {file && <p className="text-sm text-orange-600 mt-2">Selected: {file.name}</p>}
                   </div>
-                  <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600">
-                    Upload Content
+                  <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600" disabled={uploading}>
+                    {uploading ? "Uploading..." : "Upload Content"}
                   </Button>
                 </form>
               </CardContent>
@@ -277,31 +331,165 @@ const CreatorDashboard = ({ user, onLogout }) => {
             </div>
           </TabsContent>
 
+
           <TabsContent value="profile" className="mt-6">
             <Card>
               <CardHeader>
                 <CardTitle>Profile Settings</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div>
-                  <Label>Name</Label>
-                  <Input value={user.name} readOnly />
-                </div>
-                <div>
-                  <Label>Email</Label>
-                  <Input value={user.email} readOnly />
-                </div>
-                <div>
-                  <Label>UPI ID</Label>
-                  <Input value={user.upiId || 'Not set'} readOnly />
-                </div>
+                <EditableProfile user={user} />
               </CardContent>
             </Card>
           </TabsContent>
+
+// Editable profile form as a component
+function EditableProfile({ user }) {
+  const [name, setName] = useState(user.name || '');
+  const [upiId, setUpiId] = useState(user.upiId || '');
+  const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const { db } = await import("../lib/firebase");
+      const { doc, setDoc } = await import("firebase/firestore");
+      await setDoc(doc(db, "creators", user.id || user.uid || user.email), {
+        name,
+        upi: upiId,
+        email: user.email,
+      }, { merge: true });
+      toast({ title: "Profile updated!" });
+    } catch (err) {
+      toast({ title: "Failed to update profile", description: err.message || String(err), variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSave} className="space-y-4">
+      <div>
+        <Label>Name</Label>
+        <Input value={name} onChange={e => setName(e.target.value)} />
+      </div>
+      <div>
+        <Label>Email</Label>
+        <Input value={user.email} readOnly />
+      </div>
+      <div>
+        <Label>UPI ID</Label>
+        <Input value={upiId} onChange={e => setUpiId(e.target.value)} placeholder="Enter your UPI ID" />
+      </div>
+      <Button type="submit" className="bg-orange-500 hover:bg-orange-600" disabled={saving}>
+        {saving ? "Saving..." : "Save Profile"}
+      </Button>
+    </form>
+  );
+}
+
+// Editable profile form component
+function ProfileForm({ user }) {
+  const [name, setName] = useState(user.name || '');
+  const [upiId, setUpiId] = useState(user.upiId || '');
+  const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const { db } = await import("../lib/firebase");
+      const { doc, setDoc } = await import("firebase/firestore");
+      await setDoc(doc(db, "creators", user.id || user.uid || user.email), {
+        name,
+        upi: upiId,
+        email: user.email,
+      }, { merge: true });
+      toast({ title: "Profile updated!" });
+    } catch (err) {
+      toast({ title: "Failed to update profile", description: err.message || String(err), variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSave} className="space-y-4">
+      <div>
+        <Label>Name</Label>
+        <Input value={name} onChange={e => setName(e.target.value)} />
+      </div>
+      <div>
+        <Label>Email</Label>
+        <Input value={user.email} readOnly />
+      </div>
+      <div>
+        <Label>UPI ID</Label>
+        <Input value={upiId} onChange={e => setUpiId(e.target.value)} placeholder="Enter your UPI ID" />
+      </div>
+      <Button type="submit" className="bg-orange-500 hover:bg-orange-600" disabled={saving}>
+        {saving ? "Saving..." : "Save Profile"}
+      </Button>
+    </form>
+  );
+}
         </Tabs>
       </div>
     </div>
   );
 };
+
+
+
+// Editable profile form as a component (must be outside main component)
+import React from 'react';
+function EditableProfile({ user }) {
+  const [name, setName] = useState(user.name || '');
+  const [upiId, setUpiId] = useState(user.upiId || '');
+  const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const { db } = await import("../lib/firebase");
+      const { doc, setDoc } = await import("firebase/firestore");
+      await setDoc(doc(db, "creators", user.id || user.uid || user.email), {
+        name,
+        upi: upiId,
+        email: user.email,
+      }, { merge: true });
+      toast({ title: "Profile updated!" });
+    } catch (err) {
+      toast({ title: "Failed to update profile", description: err.message || String(err), variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSave} className="space-y-4">
+      <div>
+        <Label>Name</Label>
+        <Input value={name} onChange={e => setName(e.target.value)} />
+      </div>
+      <div>
+        <Label>Email</Label>
+        <Input value={user.email} readOnly />
+      </div>
+      <div>
+        <Label>UPI ID</Label>
+        <Input value={upiId} onChange={e => setUpiId(e.target.value)} placeholder="Enter your UPI ID" />
+      </div>
+      <Button type="submit" className="bg-orange-500 hover:bg-orange-600" disabled={saving}>
+        {saving ? "Saving..." : "Save Profile"}
+      </Button>
+    </form>
+  );
+}
 
 export default CreatorDashboard;

@@ -12,6 +12,12 @@ const razorpay = new Razorpay({
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
 
+
+// Test GET route
+router.get('/', (req, res) => {
+  res.send('Payment API is working');
+});
+
 // Create Razorpay order
 router.post('/order', async (req, res) => {
   try {

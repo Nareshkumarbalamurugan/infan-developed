@@ -44,7 +44,7 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
 
       // 3. Open Razorpay Checkout
       const options = {
-        key: 'YOUR_RAZORPAY_KEY_ID', // TODO: Replace with your Razorpay public key
+        key: 'rzp_test_Qyeuq8WMWyUtaj', // TODO: Replace with your Razorpay public key
         amount: order.amount,
         currency: order.currency,
         order_id: order.id,
