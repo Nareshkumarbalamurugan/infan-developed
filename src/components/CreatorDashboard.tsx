@@ -343,99 +343,9 @@ const CreatorDashboard = ({ user, onLogout }) => {
             </Card>
           </TabsContent>
 
-// Editable profile form as a component
-function EditableProfile({ user }) {
-  const [name, setName] = useState(user.name || '');
-  const [upiId, setUpiId] = useState(user.upiId || '');
-  const [saving, setSaving] = useState(false);
-  const { toast } = useToast();
+// ...existing code...
 
-  const handleSave = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      const { db } = await import("../lib/firebase");
-      const { doc, setDoc } = await import("firebase/firestore");
-      await setDoc(doc(db, "creators", user.id || user.uid || user.email), {
-        name,
-        upi: upiId,
-        email: user.email,
-      }, { merge: true });
-      toast({ title: "Profile updated!" });
-    } catch (err) {
-      toast({ title: "Failed to update profile", description: err.message || String(err), variant: "destructive" });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <form onSubmit={handleSave} className="space-y-4">
-      <div>
-        <Label>Name</Label>
-        <Input value={name} onChange={e => setName(e.target.value)} />
-      </div>
-      <div>
-        <Label>Email</Label>
-        <Input value={user.email} readOnly />
-      </div>
-      <div>
-        <Label>UPI ID</Label>
-        <Input value={upiId} onChange={e => setUpiId(e.target.value)} placeholder="Enter your UPI ID" />
-      </div>
-      <Button type="submit" className="bg-orange-500 hover:bg-orange-600" disabled={saving}>
-        {saving ? "Saving..." : "Save Profile"}
-      </Button>
-    </form>
-  );
-}
-
-// Editable profile form component
-function ProfileForm({ user }) {
-  const [name, setName] = useState(user.name || '');
-  const [upiId, setUpiId] = useState(user.upiId || '');
-  const [saving, setSaving] = useState(false);
-  const { toast } = useToast();
-
-  const handleSave = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      const { db } = await import("../lib/firebase");
-      const { doc, setDoc } = await import("firebase/firestore");
-      await setDoc(doc(db, "creators", user.id || user.uid || user.email), {
-        name,
-        upi: upiId,
-        email: user.email,
-      }, { merge: true });
-      toast({ title: "Profile updated!" });
-    } catch (err) {
-      toast({ title: "Failed to update profile", description: err.message || String(err), variant: "destructive" });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <form onSubmit={handleSave} className="space-y-4">
-      <div>
-        <Label>Name</Label>
-        <Input value={name} onChange={e => setName(e.target.value)} />
-      </div>
-      <div>
-        <Label>Email</Label>
-        <Input value={user.email} readOnly />
-      </div>
-      <div>
-        <Label>UPI ID</Label>
-        <Input value={upiId} onChange={e => setUpiId(e.target.value)} placeholder="Enter your UPI ID" />
-      </div>
-      <Button type="submit" className="bg-orange-500 hover:bg-orange-600" disabled={saving}>
-        {saving ? "Saving..." : "Save Profile"}
-      </Button>
-    </form>
-  );
-}
+// ...existing code...
         </Tabs>
       </div>
     </div>
@@ -444,8 +354,7 @@ function ProfileForm({ user }) {
 
 
 
-// Editable profile form as a component (must be outside main component)
-import React from 'react';
+// Editable profile form as a component (top-level, single definition)
 function EditableProfile({ user }) {
   const [name, setName] = useState(user.name || '');
   const [upiId, setUpiId] = useState(user.upiId || '');
