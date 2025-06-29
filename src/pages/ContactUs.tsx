@@ -19,7 +19,7 @@ export default function ContactUs() {
               <Button className="w-full bg-orange-500 hover:bg-orange-600">Send Message</Button>
             </form>
             <div className="mt-6 text-xs text-gray-500">
-              Or email us at <a href="mailto:support@infan.com" className="text-orange-600 underline">support@infan.com</a>
+              Or email us at <a href="mailto:nareshkumarbalamurugan@gmail.com" className="text-orange-600 underline">nareshkumarbalamurugan@gmail.com</a>
             </div>
           </CardContent>
         </Card>

@@ -18,25 +18,34 @@ const CreatorDashboard = ({ user, onLogout }) => {
   });
   const [contents, setContents] = useState([]);
   // Load contents from Firestore on mount
-  useEffect(() => {
-    const fetchContents = async () => {
-      try {
-        const { db } = await import("../lib/firebase");
-        const { collection, getDocs, query, where, orderBy } = await import("firebase/firestore");
-        // You can use a global 'contents' collection or per-user subcollection
-        const q = query(
-          collection(db, "contents"),
-          where("creatorId", "==", user.id || user.uid || user.email),
-          orderBy("createdAt", "desc")
-        );
-        const snap = await getDocs(q);
-        setContents(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      } catch (err) {
-        // Ignore errors for now
+  // Fetch contents from Firestore
+  const fetchContents = async () => {
+    try {
+      if (!user || !user.email) {
+        setContents([]);
+        return;
       }
-    };
+      const { db } = await import("../lib/firebase");
+      const { collection, getDocs, query, where, orderBy } = await import("firebase/firestore");
+      const q = query(
+        collection(db, "contents"),
+        where("creatorId", "==", user.email),
+        orderBy("createdAt", "desc")
+      );
+      const snap = await getDocs(q);
+      // Debug: log all docs
+      console.log('Firestore docs:', snap.docs.map(doc => doc.data()));
+      setContents(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    } catch (err) {
+      setContents([]);
+      console.error('Error fetching contents:', err);
+    }
+  };
+
+  useEffect(() => {
     fetchContents();
-  }, [user]);
+    console.log('Fetching contents for', user?.email);
+  }, [user && user.email]);
   const [uploading, setUploading] = useState(false);
   const [file, setFile] = useState(null);
   const fileInputRef = useRef(null);
@@ -65,7 +74,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
       // Firebase Storage upload
       const { storage } = await import("../lib/firebase");
       const { ref, uploadBytes, getDownloadURL } = await import("firebase/storage");
-      const storageRef = ref(storage, `media/${user.id || user.uid || user.email}/${file.name}`);
+      const storageRef = ref(storage, `media/${user.email}/${file.name}`);
       await uploadBytes(storageRef, file);
       const downloadURL = await getDownloadURL(storageRef);
 
@@ -73,7 +82,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
       const { db } = await import("../lib/firebase");
       const { addDoc, collection, serverTimestamp } = await import("firebase/firestore");
       const docRef = await addDoc(collection(db, "contents"), {
-        creatorId: user.id || user.uid || user.email,
+        creatorId: user.email,
         title: uploadData.title,
         description: uploadData.description,
         price: parseInt(uploadData.price),
@@ -83,18 +92,8 @@ const CreatorDashboard = ({ user, onLogout }) => {
         earnings: 0,
         createdAt: serverTimestamp(),
       });
-      setContents(prev => [{
-        id: docRef.id,
-        creatorId: user.id || user.uid || user.email,
-        title: uploadData.title,
-        description: uploadData.description,
-        price: parseInt(uploadData.price),
-        mediaUrl: downloadURL,
-        fileName: file.name,
-        unlocks: 0,
-        earnings: 0,
-        createdAt: new Date(),
-      }, ...prev]);
+      // After upload, re-fetch contents from Firestore
+      await fetchContents();
       setUploadData({ title: '', description: '', price: '' });
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -267,28 +266,43 @@ const CreatorDashboard = ({ user, onLogout }) => {
 
           <TabsContent value="content" className="mt-6">
             <div className="space-y-4">
-              {contents.map((content) => (
-                <Card key={content.id}>
-                  <CardContent className="p-6">
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-lg">{content.title}</h3>
-                        <p className="text-gray-600 mt-1">{content.description}</p>
-                        <div className="flex gap-4 mt-3 text-sm text-gray-500">
-                          <span>Price: ₹{content.price}</span>
-                          <span>Unlocks: {content.unlocks}</span>
-                          <span>Earnings: ₹{content.earnings}</span>
+              {contents.length === 0 ? (
+                <div className="text-center text-gray-500 py-8">
+                  No content found for <b>{user.email}</b>.<br />
+                  Check Firestore for a matching document in <code>contents</code>.<br />
+                  <span className="text-xs">(If you just uploaded, try refreshing or check browser console for errors.)</span>
+                </div>
+              ) : (
+                contents.map((content) => (
+                  <Card key={content.id}>
+                    <CardContent className="p-6">
+                      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-lg">{content.title}</h3>
+                          <p className="text-gray-600 mt-1">{content.description}</p>
+                          <div className="flex gap-4 mt-3 text-sm text-gray-500">
+                            <span>Price: ₹{content.price}</span>
+                            <span>Unlocks: {content.unlocks}</span>
+                            <span>Earnings: ₹{content.earnings}</span>
+                          </div>
+                        </div>
+                        {content.mediaUrl && (
+                          <img
+                            src={content.mediaUrl}
+                            alt={content.title}
+                            className="w-32 h-32 object-cover rounded border border-orange-200"
+                          />
+                        )}
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="outline">
+                            <Share className="w-4 h-4" />
+                          </Button>
                         </div>
                       </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline">
-                          <Share className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                    </CardContent>
+                  </Card>
+                ))
+              )}
             </div>
           </TabsContent>
 
@@ -331,7 +345,6 @@ const CreatorDashboard = ({ user, onLogout }) => {
             </div>
           </TabsContent>
 
-
           <TabsContent value="profile" className="mt-6">
             <Card>
               <CardHeader>
@@ -343,18 +356,16 @@ const CreatorDashboard = ({ user, onLogout }) => {
             </Card>
           </TabsContent>
 
-// ...existing code...
-
-// ...existing code...
         </Tabs>
       </div>
     </div>
   );
 };
 
+// Duplicate definition removed
 
+// Duplicate export removed
 
-// Editable profile form as a component (top-level, single definition)
 function EditableProfile({ user }) {
   const [name, setName] = useState(user.name || '');
   const [upiId, setUpiId] = useState(user.upiId || '');
@@ -367,7 +378,7 @@ function EditableProfile({ user }) {
     try {
       const { db } = await import("../lib/firebase");
       const { doc, setDoc } = await import("firebase/firestore");
-      await setDoc(doc(db, "creators", user.id || user.uid || user.email), {
+      await setDoc(doc(db, "creators", user.email), {
         name,
         upi: upiId,
         email: user.email,
