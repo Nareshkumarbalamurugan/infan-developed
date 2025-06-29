@@ -210,7 +210,7 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
                       />
                     </div>
                   )}
-                  <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600">
+                  <Button type="submit" className="btn-orange w-full mt-2">
                     {isLogin ? 'Login' : 'Create Creator Account'}
                   </Button>
                 </form>
@@ -219,11 +219,11 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
           </TabsContent>
         </Tabs>
 
-        <div className="text-center">
+        <div className="text-center mt-4">
           <Button
             variant="link"
             onClick={() => setIsLogin(!isLogin)}
-            className="text-orange-600"
+            className="text-[#FF6A00] hover:underline font-medium"
           >
             {isLogin ? "Don't have an account? Sign up" : "Already have an account? Login"}
           </Button>

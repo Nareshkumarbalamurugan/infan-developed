@@ -31,8 +31,8 @@ export default function FirebaseAuthForm({ onAuth }) {
   };
 
   return (
-    <div style={{ maxWidth: 320, margin: "2rem auto", padding: 24, border: "1px solid #eee", borderRadius: 8 }}>
-      <h2 style={{ textAlign: "center" }}>{isLogin ? "Sign In" : "Sign Up"}</h2>
+    <div className="card" style={{ maxWidth: 360, margin: "2rem auto" }}>
+      <h2 className="text-2xl font-bold mb-4 text-[#FF6A00] text-center">{isLogin ? "Sign In" : "Sign Up"}</h2>
       <form onSubmit={handleSubmit}>
         <input
           type="email"
@@ -40,31 +40,22 @@ export default function FirebaseAuthForm({ onAuth }) {
           value={email}
           onChange={e => setEmail(e.target.value)}
           required
-          style={{ width: "100%", marginBottom: 8, padding: 8 }}
+          className="input-orange w-full mb-3"
         />
-        <div style={{ position: "relative", width: "100%", marginBottom: 8 }}>
+        <div className="relative w-full mb-3">
           <input
             type={showPassword ? "text" : "password"}
             placeholder="Password"
             value={password}
             onChange={e => setPassword(e.target.value)}
             required
-            style={{ width: "100%", padding: 8, paddingRight: 36 }}
+            className="input-orange w-full pr-10"
           />
           <button
             type="button"
             aria-label={showPassword ? "Hide password" : "Show password"}
             onClick={() => setShowPassword(v => !v)}
-            style={{
-              position: "absolute",
-              right: 8,
-              top: "50%",
-              transform: "translateY(-50%)",
-              background: "none",
-              border: 0,
-              padding: 0,
-              cursor: "pointer"
-            }}
+            className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-0 p-0 cursor-pointer"
             tabIndex={-1}
           >
             {showPassword ? (
@@ -74,13 +65,13 @@ export default function FirebaseAuthForm({ onAuth }) {
             )}
           </button>
         </div>
-        {error && <div style={{ color: "red", marginBottom: 8 }}>{error}</div>}
-        <button type="submit" disabled={loading} style={{ width: "100%", padding: 8, background: "#ff9800", color: "#fff", border: 0, borderRadius: 4 }}>
+        {error && <div className="text-red-500 mb-2 text-sm">{error}</div>}
+        <button type="submit" disabled={loading} className="btn-orange w-full mt-2">
           {loading ? "Please wait..." : isLogin ? "Sign In" : "Sign Up"}
         </button>
       </form>
-      <div style={{ marginTop: 12, textAlign: "center" }}>
-        <button onClick={() => setIsLogin(!isLogin)} style={{ background: "none", border: 0, color: "#ff9800", cursor: "pointer" }}>
+      <div className="mt-4 text-center">
+        <button onClick={() => setIsLogin(!isLogin)} className="text-[#FF6A00] hover:underline bg-transparent border-0 cursor-pointer font-medium">
           {isLogin ? "Need an account? Sign Up" : "Already have an account? Sign In"}
         </button>
       </div>

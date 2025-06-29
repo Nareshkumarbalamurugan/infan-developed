@@ -14,9 +14,81 @@ const CreatorDashboard = ({ user, onLogout }) => {
   const [uploadData, setUploadData] = useState({
     title: '',
     description: '',
-    price: ''
+    price: '',
+    file: null
   });
+  const [uploading, setUploading] = useState(false);
+  const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const fileInputRef = useRef(null);
   const [contents, setContents] = useState([]);
+  // Drag and drop handler
+  const handleDrop = (e) => {
+    e.preventDefault();
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      const file = e.dataTransfer.files[0];
+      setUploadData(prev => ({ ...prev, file }));
+    }
+  };
+
+  // File input handler
+  const handleFileChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      setUploadData(prev => ({ ...prev, file: e.target.files[0] }));
+    }
+  };
+
+  // Upload handler (uses existing logic, but now with UI feedback)
+  const handleUpload = async (e) => {
+    e.preventDefault();
+    setUploadSuccess(false);
+    setUploadError('');
+    setUploading(true);
+    try {
+      // Validate fields
+      if (!uploadData.title || !uploadData.description || !uploadData.price || !uploadData.file) {
+        setUploadError('Please fill all fields and select a file.');
+        setUploading(false);
+        return;
+      }
+      // File size/type check (max 50MB, image/video)
+      if (uploadData.file.size > 50 * 1024 * 1024) {
+        setUploadError('File size exceeds 50MB limit.');
+        setUploading(false);
+        return;
+      }
+      const allowedTypes = ['image/', 'video/'];
+      if (!allowedTypes.some(type => uploadData.file.type.startsWith(type))) {
+        setUploadError('Only image and video files are allowed.');
+        setUploading(false);
+        return;
+      }
+      // Upload to Firebase Storage (existing logic)
+      const { storage, db } = await import("../lib/firebase");
+      const { ref, uploadBytes, getDownloadURL } = await import("firebase/storage");
+      const { collection, addDoc, serverTimestamp } = await import("firebase/firestore");
+      const fileRef = ref(storage, `media/${user.email}/${Date.now()}_${uploadData.file.name}`);
+      await uploadBytes(fileRef, uploadData.file);
+      const mediaUrl = await getDownloadURL(fileRef);
+      await addDoc(collection(db, "contents"), {
+        title: uploadData.title,
+        description: uploadData.description,
+        price: Number(uploadData.price),
+        mediaUrl,
+        creatorId: user.email,
+        createdAt: serverTimestamp(),
+        unlocks: 0
+      });
+      setUploadSuccess(true);
+      setUploadData({ title: '', description: '', price: '', file: null });
+      // Optionally refresh content list
+      fetchContents();
+    } catch (err) {
+      setUploadError(err.message || 'Upload failed.');
+    } finally {
+      setUploading(false);
+    }
+  };
   // Load contents from Firestore on mount
   // Fetch contents from Firestore
   const fetchContents = async () => {
@@ -46,71 +118,6 @@ const CreatorDashboard = ({ user, onLogout }) => {
     fetchContents();
     console.log('Fetching contents for', user?.email);
   }, [user && user.email]);
-  const [uploading, setUploading] = useState(false);
-  const [file, setFile] = useState(null);
-  const fileInputRef = useRef(null);
-  const { toast } = useToast();
-
-  const handleUpload = async (e) => {
-    e.preventDefault();
-    if (!uploadData.title || !uploadData.price) {
-      toast({
-        title: "Error",
-        description: "Please fill in title and price",
-        variant: "destructive"
-      });
-      return;
-    }
-    if (!file) {
-      toast({
-        title: "Error",
-        description: "Please select a file to upload",
-        variant: "destructive"
-      });
-      return;
-    }
-    setUploading(true);
-    try {
-      // Firebase Storage upload
-      const { storage } = await import("../lib/firebase");
-      const { ref, uploadBytes, getDownloadURL } = await import("firebase/storage");
-      const storageRef = ref(storage, `media/${user.email}/${file.name}`);
-      await uploadBytes(storageRef, file);
-      const downloadURL = await getDownloadURL(storageRef);
-
-      // Save metadata to Firestore
-      const { db } = await import("../lib/firebase");
-      const { addDoc, collection, serverTimestamp } = await import("firebase/firestore");
-      const docRef = await addDoc(collection(db, "contents"), {
-        creatorId: user.email,
-        title: uploadData.title,
-        description: uploadData.description,
-        price: parseInt(uploadData.price),
-        mediaUrl: downloadURL,
-        fileName: file.name,
-        unlocks: 0,
-        earnings: 0,
-        createdAt: serverTimestamp(),
-      });
-      // After upload, re-fetch contents from Firestore
-      await fetchContents();
-      setUploadData({ title: '', description: '', price: '' });
-      setFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      toast({
-        title: "Success!",
-        description: "Content uploaded successfully",
-      });
-    } catch (err) {
-      toast({
-        title: "Upload failed",
-        description: err.message || String(err),
-        variant: "destructive"
-      });
-    } finally {
-      setUploading(false);
-    }
-  };
 
   const handleWithdraw = () => {
     if (walletBalance <= 0) {
@@ -214,51 +221,100 @@ const CreatorDashboard = ({ user, onLogout }) => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleUpload} className="space-y-4">
-                  <div>
-                    <Label htmlFor="title">Content Title</Label>
-                    <Input
-                      id="title"
-                      value={uploadData.title}
-                      onChange={(e) => setUploadData(prev => ({ ...prev, title: e.target.value }))}
-                      placeholder="Enter content title"
-                    />
+                <form onSubmit={handleUpload} className="space-y-6">
+                  <div className="grid gap-6">
+                    <div className="border-b pb-6">
+                      <Label className="text-base font-semibold mb-1" htmlFor="title">Content Title</Label>
+                      <Input
+                        id="title"
+                        className="input-orange text-lg placeholder-gray-400"
+                        value={uploadData.title}
+                        onChange={e => setUploadData(prev => ({ ...prev, title: e.target.value }))}
+                        placeholder="Enter content title"
+                      />
+                    </div>
+                    <div className="border-b pb-6">
+                      <Label className="text-base font-semibold mb-1" htmlFor="description">Description</Label>
+                      <Textarea
+                        id="description"
+                        className="input-orange text-lg placeholder-gray-400 min-h-[80px]"
+                        value={uploadData.description}
+                        onChange={e => setUploadData(prev => ({ ...prev, description: e.target.value }))}
+                        placeholder="Describe your content"
+                        rows={3}
+                      />
+                    </div>
+                    <div className="border-b pb-6">
+                      <Label className="text-base font-semibold mb-1" htmlFor="price">Price</Label>
+                      <div className="relative">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#FF6A00] text-lg font-bold">₹</span>
+                        <Input
+                          id="price"
+                          type="number"
+                          min="1"
+                          className="input-orange text-lg pl-10 placeholder-gray-400"
+                          value={uploadData.price}
+                          onChange={e => setUploadData(prev => ({ ...prev, price: e.target.value }))}
+                          placeholder="Set a price"
+                        />
+                      </div>
+                    </div>
+                    <div className="border-b pb-6">
+                      <Label className="text-base font-semibold mb-1">Media File</Label>
+                      <div
+                        className="input-orange flex flex-col items-center justify-center border-dashed border-2 border-[#FF7A1A] py-8 cursor-pointer hover:bg-orange-50 transition"
+                        onDrop={e => {
+                          e.preventDefault();
+                          if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                            setUploadData(prev => ({ ...prev, file: e.dataTransfer.files[0] }));
+                          }
+                        }}
+                        onDragOver={e => e.preventDefault()}
+                        onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                      >
+                        <input
+                          type="file"
+                          accept="image/*,video/*"
+                          ref={fileInputRef}
+                          onChange={e => {
+                            if (e.target.files && e.target.files[0]) {
+                              setUploadData(prev => ({ ...prev, file: e.target.files[0] }));
+                            }
+                          }}
+                          className="hidden"
+                        />
+                        <span className="text-3xl mb-2">📦</span>
+                        <span className="text-lg font-medium text-gray-500">Drag & drop or click to select a file</span>
+                        {uploadData.file && (
+                          <>
+                            <span className="mt-2 text-sm text-[#FF6A00]">{uploadData.file.name} ({(uploadData.file.size/1024/1024).toFixed(2)} MB)</span>
+                            <div className="mt-3">
+                              {uploadData.file.type.startsWith('image/') ? (
+                                <img
+                                  src={URL.createObjectURL(uploadData.file)}
+                                  alt="preview"
+                                  className="w-32 h-32 object-cover rounded border border-orange-200 mx-auto"
+                                />
+                              ) : uploadData.file.type.startsWith('video/') ? (
+                                <video
+                                  src={URL.createObjectURL(uploadData.file)}
+                                  controls
+                                  className="w-32 h-32 object-cover rounded border border-orange-200 mx-auto"
+                                />
+                              ) : null}
+                            </div>
+                          </>
+                        )}
+                        <span className="text-xs text-gray-400 mt-1">Accepted: Images, Videos. Max 50MB.</span>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea
-                      id="description"
-                      value={uploadData.description}
-                      onChange={(e) => setUploadData(prev => ({ ...prev, description: e.target.value }))}
-                      placeholder="Describe your content"
-                      rows={3}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="price">Price (₹)</Label>
-                    <Input
-                      id="price"
-                      type="number"
-                      value={uploadData.price}
-                      onChange={(e) => setUploadData(prev => ({ ...prev, price: e.target.value }))}
-                      placeholder="Set price for your content"
-                    />
-                  </div>
-                  <div className="border-2 border-dashed border-orange-200 rounded-lg p-8 text-center">
-                    <Upload className="w-12 h-12 text-orange-400 mx-auto mb-4" />
-                    <input
-                      type="file"
-                      accept="image/*,video/*"
-                      ref={fileInputRef}
-                      onChange={e => setFile(e.target.files[0])}
-                      className="mb-2"
-                    />
-                    <p className="text-gray-600">Select an image or video to upload (max 50MB)</p>
-                    {file && <p className="text-sm text-orange-600 mt-2">Selected: {file.name}</p>}
-                  </div>
-                  <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600" disabled={uploading}>
+                  <Button type="submit" className="btn-orange w-full flex items-center justify-center gap-2 text-lg" disabled={uploading}>
+                    <span role="img" aria-label="Upload">📤</span>
                     {uploading ? "Uploading..." : "Upload Content"}
                   </Button>
+                  {uploadSuccess && <div className="text-green-600 text-center font-medium mt-2">Upload successful!</div>}
+                  {uploadError && <div className="text-red-500 text-center font-medium mt-2">{uploadError}</div>}
                 </form>
               </CardContent>
             </Card>
@@ -287,11 +343,19 @@ const CreatorDashboard = ({ user, onLogout }) => {
                           </div>
                         </div>
                         {content.mediaUrl && (
-                          <img
-                            src={content.mediaUrl}
-                            alt={content.title}
-                            className="w-32 h-32 object-cover rounded border border-orange-200"
-                          />
+                          content.mediaUrl.match(/\.(mp4|webm|ogg)(\?.*)?$/i) ? (
+                            <video
+                              src={content.mediaUrl}
+                              controls
+                              className="w-32 h-32 object-cover rounded border border-orange-200"
+                            />
+                          ) : (
+                            <img
+                              src={content.mediaUrl}
+                              alt={content.title}
+                              className="w-32 h-32 object-cover rounded border border-orange-200"
+                            />
+                          )
                         )}
                         <div className="flex gap-2">
                           <Button size="sm" variant="outline">
@@ -418,20 +482,23 @@ function EditableProfile({ user }) {
   if (loading) return <div>Loading profile...</div>;
 
   return (
-    <form onSubmit={handleSave} className="space-y-4">
-      <div>
-        <Label>Name</Label>
-        <Input value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))} />
+    <form onSubmit={handleSave} className="space-y-8 card max-w-lg mx-auto mt-8">
+      <div className="grid gap-6">
+        <div className="border-b pb-6">
+          <Label className="text-base font-semibold mb-1">Name</Label>
+          <Input className="input-orange text-lg placeholder-gray-400" value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))} placeholder="Enter your name" />
+        </div>
+        <div className="border-b pb-6">
+          <Label className="text-base font-semibold mb-1">Email</Label>
+          <Input className="input-orange text-lg placeholder-gray-400" value={profile.email} readOnly placeholder="Your email" />
+        </div>
+        <div className="border-b pb-6">
+          <Label className="text-base font-semibold mb-1">UPI ID</Label>
+          <Input className="input-orange text-lg placeholder-gray-400" value={profile.upiId} onChange={e => setProfile(p => ({ ...p, upiId: e.target.value }))} placeholder="Enter your UPI ID" />
+        </div>
       </div>
-      <div>
-        <Label>Email</Label>
-        <Input value={profile.email} readOnly />
-      </div>
-      <div>
-        <Label>UPI ID</Label>
-        <Input value={profile.upiId} onChange={e => setProfile(p => ({ ...p, upiId: e.target.value }))} placeholder="Enter your UPI ID" />
-      </div>
-      <Button type="submit" className="bg-orange-500 hover:bg-orange-600" disabled={saving}>
+      <Button type="submit" className="btn-orange w-full flex items-center justify-center gap-2 text-lg" disabled={saving}>
+        <span role="img" aria-label="Save">💾</span>
         {saving ? "Saving..." : "Save Profile"}
       </Button>
     </form>
