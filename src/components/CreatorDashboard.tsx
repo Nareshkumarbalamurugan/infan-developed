@@ -362,15 +362,39 @@ const CreatorDashboard = ({ user, onLogout }) => {
   );
 };
 
-// Duplicate definition removed
 
-// Duplicate export removed
+
 
 function EditableProfile({ user }) {
-  const [name, setName] = useState(user.name || '');
-  const [upiId, setUpiId] = useState(user.upiId || '');
+  const [profile, setProfile] = useState({ name: user.name || '', upiId: user.upiId || '', email: user.email });
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
+
+  // Fetch latest profile from Firestore on mount
+  useEffect(() => {
+    async function fetchProfile() {
+      setLoading(true);
+      try {
+        const { db } = await import("../lib/firebase");
+        const { doc, getDoc } = await import("firebase/firestore");
+        const snap = await getDoc(doc(db, "creators", user.email));
+        if (snap.exists()) {
+          const data = snap.data();
+          setProfile({
+            name: data.name || '',
+            upiId: data.upi || data.upiId || '',
+            email: data.email || user.email,
+          });
+        }
+      } catch (err) {
+        // ignore
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchProfile();
+  }, [user.email]);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -379,8 +403,8 @@ function EditableProfile({ user }) {
       const { db } = await import("../lib/firebase");
       const { doc, setDoc } = await import("firebase/firestore");
       await setDoc(doc(db, "creators", user.email), {
-        name,
-        upi: upiId,
+        name: profile.name,
+        upi: profile.upiId,
         email: user.email,
       }, { merge: true });
       toast({ title: "Profile updated!" });
@@ -391,19 +415,21 @@ function EditableProfile({ user }) {
     }
   };
 
+  if (loading) return <div>Loading profile...</div>;
+
   return (
     <form onSubmit={handleSave} className="space-y-4">
       <div>
         <Label>Name</Label>
-        <Input value={name} onChange={e => setName(e.target.value)} />
+        <Input value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))} />
       </div>
       <div>
         <Label>Email</Label>
-        <Input value={user.email} readOnly />
+        <Input value={profile.email} readOnly />
       </div>
       <div>
         <Label>UPI ID</Label>
-        <Input value={upiId} onChange={e => setUpiId(e.target.value)} placeholder="Enter your UPI ID" />
+        <Input value={profile.upiId} onChange={e => setProfile(p => ({ ...p, upiId: e.target.value }))} placeholder="Enter your UPI ID" />
       </div>
       <Button type="submit" className="bg-orange-500 hover:bg-orange-600" disabled={saving}>
         {saving ? "Saving..." : "Save Profile"}
