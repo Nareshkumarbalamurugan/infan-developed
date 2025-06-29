@@ -70,7 +70,7 @@ const ViewerDashboard = ({ user, onLogout }) => {
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-4 mt-2 md:mt-8 text-center tracking-tight">Welcome, {user.name}!</h2>
           <p className="text-xl md:text-2xl font-medium mb-8 text-orange-100 text-center max-w-2xl">Browse and unlock premium content from top creators. Support your favorites and enjoy exclusive media!</p>
           <div className="flex justify-center gap-4">
-            <Button className="bg-white text-[#FF6A00] hover:bg-[#FF7A1A] px-10 py-4 text-xl font-semibold rounded-full shadow-lg border-2 border-white transition-colors duration-200">Browse Creators</Button>
+            <Button className="bg-white text-[#FF6A00] hover:bg-black hover:text-white px-10 py-4 text-xl font-semibold rounded-full shadow-lg border-2 border-white transition-colors duration-200">Browse Creators</Button>
           </div>
         </div>
       </div>
@@ -112,180 +112,221 @@ const ViewerDashboard = ({ user, onLogout }) => {
         </div>
       </div>
 
-      {/* All Content Grid from Firestore */}
+      {/* All Content Grid from Firestore, grouped by creator */}
       <div className="container mx-auto px-4 pb-20">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10">
-          {allContent.length === 0 ? (
-            <div className="col-span-full text-center text-gray-500 py-8">
-              No content found. Creators haven't uploaded any content yet.
-            </div>
-          ) : (
-            allContent.map((content) => {
-              const unlocked = isContentUnlocked(content.id);
-              const creatorName = content.creatorName || content.displayName || content.creatorId || 'Unknown';
-              const isVideo = content.mediaUrl && content.mediaUrl.match(/\.(mp4|webm|ogg)(\?.*)?$/i);
-              // Search and filter logic
-              if (search && !(
-                content.title?.toLowerCase().includes(search.toLowerCase()) ||
-                content.description?.toLowerCase().includes(search.toLowerCase()) ||
-                creatorName?.toLowerCase().includes(search.toLowerCase())
-              )) return null;
-              // Sorting
-              // We'll sort after filtering
-              return (
-                <Card key={content.id} className="overflow-hidden shadow-xl border border-orange-200 hover:shadow-2xl hover:border-orange-400 transition-all duration-200 bg-white flex flex-col rounded-2xl">
-                  <CardHeader className="bg-gradient-to-r from-[#FFFAF3] to-[#FFF3E6] pb-2 rounded-t-2xl">
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <CardTitle className="text-xl font-bold text-[#22223B] truncate tracking-tight">{content.title}</CardTitle>
-                        <p className="text-base text-[#4B5563] truncate font-medium">{content.description}</p>
-                        <div className="flex items-center gap-3 mt-2">
-                          <Badge variant="secondary" className="bg-[#E0E7FF] text-[#4F378B] px-3 py-1 text-sm font-semibold">
-                            <Star className="w-3 h-3 mr-1" />
-                            {creatorName}
-                          </Badge>
-                        </div>
-                      </div>
-                      {/* Price badge top-right */}
-                      <div className="ml-2">
-                        <span className="inline-block bg-gradient-to-r from-[#FF6A00] via-[#FF7A1A] to-[#FF6A00] text-white text-base font-bold px-4 py-1 rounded-full shadow-lg border-2 border-white">
-                          ₹{content.price}
-                        </span>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-6 flex-1 flex flex-col justify-between">
-                    <div className="relative w-full h-52 mb-4">
-                      {/* Media preview with lighter blur for locked */}
-                      {content.mediaUrl ? (
-                        isVideo ? (
-                          unlocked ? (
-                            <div className="relative group w-full h-52">
-                              <video
-                                src={content.mediaUrl}
-                                className="w-full h-52 object-cover rounded-xl cursor-pointer"
-                                controls
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  const btn = e.currentTarget.parentElement?.querySelector('.download-btn');
-                                  if (btn) btn.classList.remove('hidden');
-                                }}
-                              />
-                              <a
-                                href={content.mediaUrl}
-                                download
-                                className="download-btn hidden absolute bottom-3 right-3 bg-[#FF6A00] hover:bg-[#FF7A1A] text-white px-4 py-2 rounded-lg shadow-lg text-sm font-bold z-30 transition"
-                                onClick={e => e.stopPropagation()}
-                              >
-                                Download Video
-                              </a>
+        {allContent.length === 0 ? (
+          <div className="col-span-full text-center text-gray-500 py-8">
+            No content found. Creators haven't uploaded any content yet.
+          </div>
+        ) : (
+          // Group content by creatorId
+          Object.entries(
+            allContent
+              .filter(content => {
+                const creatorName = content.creatorName || content.displayName || content.creatorId || 'Unknown';
+                if (search && !(
+                  content.title?.toLowerCase().includes(search.toLowerCase()) ||
+                  content.description?.toLowerCase().includes(search.toLowerCase()) ||
+                  creatorName?.toLowerCase().includes(search.toLowerCase())
+                )) return false;
+                return true;
+              })
+              // Sorting (apply after filtering)
+              .sort((a, b) => {
+                if (sort === 'date-desc') return (b.createdAt || 0) - (a.createdAt || 0);
+                if (sort === 'date-asc') return (a.createdAt || 0) - (b.createdAt || 0);
+                if (sort === 'price-asc') return (a.price || 0) - (b.price || 0);
+                if (sort === 'price-desc') return (b.price || 0) - (a.price || 0);
+                if (sort === 'unlocks-desc') return (b.unlocks || 0) - (a.unlocks || 0);
+                return 0;
+              })
+              .reduce((acc, content) => {
+                // Use UID as group key, but group by unique creator (by uid)
+                // Always use UID as group key for creators
+                const creatorKey = content.creatorId || content.uid || 'Unknown';
+                if (!acc[creatorKey]) acc[creatorKey] = [];
+                acc[creatorKey].push(content);
+                return acc;
+              }, {})
+          ).map(([creatorId, contents]) => {
+            // Fix TS type: contents is unknown, so cast to any[]
+            const groupContents = contents as any[];
+            // Find the best name for the creator (prefer .name, then .displayName, then .creatorName, fallback to creatorId)
+            // Try to find the creator object from a creators collection if available in allContent, else use the first content's fields
+            let creatorName = '';
+            if (groupContents[0]?.name) {
+              creatorName = groupContents[0].name;
+            } else if (groupContents[0]?.displayName) {
+              creatorName = groupContents[0].displayName;
+            } else if (groupContents[0]?.creatorName) {
+              creatorName = groupContents[0].creatorName;
+            } else {
+              creatorName = creatorId !== 'Unknown' ? creatorId : 'Unknown Creator';
+            }
+            return (
+              <div key={creatorId} className="mb-12">
+                <div className="flex items-center gap-3 mb-4">
+                  <Star className="w-5 h-5 text-[#FF6A00]" />
+                  <span className="text-2xl font-bold text-[#FF6A00]">{creatorName}</span>
+                  <span className="text-gray-400 text-base font-medium">({groupContents.length} post{groupContents.length > 1 ? 's' : ''})</span>
+                  {/* Move follow/star button here if needed in future */}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10">
+                  {groupContents.map(content => {
+                    const unlocked = isContentUnlocked(content.id);
+                    const isVideo = content.mediaUrl && content.mediaUrl.match(/\.(mp4|webm|ogg)(\?.*)?$/i);
+                    return (
+                      <Card key={content.id} className="overflow-hidden shadow-xl border border-orange-200 hover:shadow-2xl hover:border-orange-400 transition-all duration-200 bg-white flex flex-col rounded-2xl">
+                        <CardHeader className="bg-gradient-to-r from-[#FFFAF3] to-[#FFF3E6] pb-2 rounded-t-2xl">
+                          <div className="flex justify-between items-start">
+                            <div className="flex-1">
+                              <CardTitle className="text-xl font-bold text-[#22223B] truncate tracking-tight">{content.title}</CardTitle>
+                              <p className="text-base text-[#4B5563] truncate font-medium">{content.description}</p>
+                              {/* Removed badge with creator info from card */}
                             </div>
-                          ) : (
-                            <div className="w-full h-52 flex items-center justify-center bg-orange-50 rounded-xl relative overflow-hidden">
-                              {/* Blurred autoplaying video preview with lighter blur/brightness */}
-                              <video
-                                src={content.mediaUrl}
-                                autoPlay
-                                muted
-                                loop
-                                playsInline
-                                className="w-full h-52 object-cover rounded-xl filter blur-sm brightness-95"
-                                tabIndex={-1}
-                                style={{ pointerEvents: 'none' }}
-                              />
-                              <div className="absolute inset-0 bg-black/5 backdrop-blur-[2px] z-10 rounded-xl" />
-                              <div className="absolute inset-0 flex flex-col items-center justify-center z-20">
-                                <Lock className="w-12 h-12 text-orange-400 mb-2" />
-                                <span className="text-orange-400 font-semibold text-base bg-white/70 px-2 py-1 rounded shadow">Video preview locked</span>
-                              </div>
+                            {/* Price badge top-right */}
+                            <div className="ml-2">
+                              <span className="inline-block bg-gradient-to-r from-[#FF6A00] via-[#FF7A1A] to-[#FF6A00] text-white text-base font-bold px-4 py-1 rounded-full shadow-lg border-2 border-white">
+                                ₹{content.price}
+                              </span>
                             </div>
-                          )
-                        ) : (
-                          unlocked ? (
-                            <div className="relative group w-full h-52">
-                              <img
-                                src={content.mediaUrl}
-                                alt={content.title}
-                                className="w-full h-52 object-cover rounded-xl cursor-pointer"
-                                onClick={e => {
-                                  e.stopPropagation();
-                                  const btn = e.currentTarget.parentElement?.querySelector('.download-btn');
-                                  if (btn) btn.classList.remove('hidden');
-                                }}
-                              />
-                              <a
-                                href={content.mediaUrl}
-                                download
-                                className="download-btn hidden absolute bottom-3 right-3 bg-[#FF6A00] hover:bg-[#FF7A1A] text-white px-4 py-2 rounded-lg shadow-lg text-sm font-bold z-30 transition"
-                                onClick={e => e.stopPropagation()}
-                              >
-                                Download Image
-                              </a>
-                            </div>
-                          ) : (
-                            <img
-                              src={content.mediaUrl}
-                              alt={content.title}
-                              className={`w-full h-52 object-cover rounded-xl ${!unlocked ? 'filter blur-sm brightness-90' : ''}`}
-                            />
-                          )
-                        )
-                      ) : (
-                        <div className="w-full h-52 flex items-center justify-center bg-orange-50 rounded-xl text-orange-300 text-6xl">
-                          <Lock className="w-16 h-16" />
-                        </div>
-                      )}
-                      {/* Price badge always visible top-right */}
-                      <div className="absolute top-2 right-2 z-10">
-                        <span className="inline-block bg-gradient-to-r from-[#FF6A00] via-[#FF7A1A] to-[#FF6A00] text-white text-base font-bold px-4 py-1 rounded-full shadow-lg border-2 border-white">
-                          ₹{content.price}
-                        </span>
-                      </div>
-                      {/* Locked overlay: always show blur, only show modal on click */}
-                      {!unlocked && (
-                        <>
-                          <div
-                            className="absolute inset-0 flex flex-col items-center justify-center bg-black/30 rounded-xl cursor-pointer"
-                            onClick={() => setShowLockInfo(content.id)}
-                          >
-                            <Lock className="w-12 h-12 text-white mb-2" />
-                            <span className="text-white font-semibold text-lg">Unlock to view</span>
                           </div>
-                          {showLockInfo === content.id && (
-                            <div className="absolute z-20 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white border border-orange-200 shadow-xl rounded-xl p-4 w-64 text-center animate-fade-in">
-                              <div className="flex flex-col items-center">
-                                <Lock className="w-8 h-8 text-orange-500 mb-2" />
-                                <div className="font-bold text-[#FF6A00] mb-1">Premium Content Locked</div>
-                                <div className="text-gray-700 text-sm mb-2">Unlock to view the full {isVideo ? 'video' : 'image'} and support the creator!</div>
-                                <div className="text-gray-500 text-xs mb-2">You’ll get instant access after payment.</div>
-                                <Button size="sm" className="bg-[#FF6A00] hover:bg-[#FF7A1A] text-white rounded-full px-4 py-1 mt-2" onClick={() => handleUnlock(content)}>
-                                  Unlock for ₹{content.price}
-                                </Button>
-                                <button className="text-xs text-gray-400 mt-2 underline" onClick={e => { e.stopPropagation(); setShowLockInfo(null); }}>Close</button>
+                        </CardHeader>
+                        <CardContent className="p-6 flex-1 flex flex-col justify-between">
+                          <div className="relative w-full h-52 mb-4">
+                            {/* Media preview with lighter blur for locked */}
+                            {content.mediaUrl ? (
+                              isVideo ? (
+                                unlocked ? (
+                                  <div className="relative group w-full h-52">
+                                    <video
+                                      src={content.mediaUrl}
+                                      className="w-full h-52 object-cover rounded-xl cursor-pointer"
+                                      controls
+                                      onClick={e => {
+                                        e.stopPropagation();
+                                        const btn = e.currentTarget.parentElement?.querySelector('.download-btn');
+                                        if (btn) btn.classList.remove('hidden');
+                                      }}
+                                    />
+                                    <a
+                                      href={content.mediaUrl}
+                                      download
+                                      className="download-btn hidden absolute bottom-3 right-3 bg-[#FF6A00] hover:bg-[#FF7A1A] text-white px-4 py-2 rounded-lg shadow-lg text-sm font-bold z-30 transition"
+                                      onClick={e => e.stopPropagation()}
+                                    >
+                                      Download Video
+                                    </a>
+                                  </div>
+                                ) : (
+                                  <div className="w-full h-52 flex items-center justify-center bg-orange-50 rounded-xl relative overflow-hidden">
+                                    {/* Blurred autoplaying video preview with lighter blur/brightness */}
+                                    <video
+                                      src={content.mediaUrl}
+                                      autoPlay
+                                      muted
+                                      loop
+                                      playsInline
+                                      className="w-full h-52 object-cover rounded-xl filter blur-sm brightness-95"
+                                      tabIndex={-1}
+                                      style={{ pointerEvents: 'none' }}
+                                    />
+                                    <div className="absolute inset-0 bg-black/5 backdrop-blur-[2px] z-10 rounded-xl" />
+                                    <div className="absolute inset-0 flex flex-col items-center justify-center z-20">
+                                      <Lock className="w-12 h-12 text-orange-400 mb-2" />
+                                      <span className="text-orange-400 font-semibold text-base bg-white/70 px-2 py-1 rounded shadow">Video preview locked</span>
+                                    </div>
+                                  </div>
+                                )
+                              ) : (
+                                unlocked ? (
+                                  <div className="relative group w-full h-52">
+                                    <img
+                                      src={content.mediaUrl}
+                                      alt={content.title}
+                                      className="w-full h-52 object-cover rounded-xl cursor-pointer"
+                                      onClick={e => {
+                                        e.stopPropagation();
+                                        const btn = e.currentTarget.parentElement?.querySelector('.download-btn');
+                                        if (btn) btn.classList.remove('hidden');
+                                      }}
+                                    />
+                                    <a
+                                      href={content.mediaUrl}
+                                      download
+                                      className="download-btn hidden absolute bottom-3 right-3 bg-[#FF6A00] hover:bg-[#FF7A1A] text-white px-4 py-2 rounded-lg shadow-lg text-sm font-bold z-30 transition"
+                                      onClick={e => e.stopPropagation()}
+                                    >
+                                      Download Image
+                                    </a>
+                                  </div>
+                                ) : (
+                                  <img
+                                    src={content.mediaUrl}
+                                    alt={content.title}
+                                    className={`w-full h-52 object-cover rounded-xl ${!unlocked ? 'filter blur-sm brightness-90' : ''}`}
+                                  />
+                                )
+                              )
+                            ) : (
+                              <div className="w-full h-52 flex items-center justify-center bg-orange-50 rounded-xl text-orange-300 text-6xl">
+                                <Lock className="w-16 h-16" />
                               </div>
+                            )}
+                            {/* Price badge always visible top-right */}
+                            <div className="absolute top-2 right-2 z-10">
+                              <span className="inline-block bg-gradient-to-r from-[#FF6A00] via-[#FF7A1A] to-[#FF6A00] text-white text-base font-bold px-4 py-1 rounded-full shadow-lg border-2 border-white">
+                                ₹{content.price}
+                              </span>
                             </div>
+                            {/* Locked overlay: always show blur, only show modal on click */}
+                            {!unlocked && (
+                              <>
+                                <div
+                                  className="absolute inset-0 flex flex-col items-center justify-center bg-black/30 rounded-xl cursor-pointer"
+                                  onClick={() => setShowLockInfo(content.id)}
+                                >
+                                  <Lock className="w-12 h-12 text-white mb-2" />
+                                  <span className="text-white font-semibold text-lg">Unlock to view</span>
+                                </div>
+                                {showLockInfo === content.id && (
+                                  <div className="absolute z-20 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-white border border-orange-200 shadow-xl rounded-xl p-4 w-64 text-center animate-fade-in">
+                                    <div className="flex flex-col items-center">
+                                      <Lock className="w-8 h-8 text-orange-500 mb-2" />
+                                      <div className="font-bold text-[#FF6A00] mb-1">Premium Content Locked</div>
+                                      <div className="text-gray-700 text-sm mb-2">Unlock to view the full {isVideo ? 'video' : 'image'} and support the creator!</div>
+                                      <div className="text-gray-500 text-xs mb-2">You’ll get instant access after payment.</div>
+                                      <Button size="sm" className="bg-[#FF6A00] hover:bg-[#FF7A1A] text-white rounded-full px-4 py-1 mt-2" onClick={() => handleUnlock(content)}>
+                                        Unlock for ₹{content.price}
+                                      </Button>
+                                      <button className="text-xs text-gray-400 mt-2 underline" onClick={e => { e.stopPropagation(); setShowLockInfo(null); }}>Close</button>
+                                    </div>
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </div>
+                          <div className="flex justify-between items-center mb-3">
+                            <span className="text-sm text-[#4B5563] font-medium">Unlocks: {content.unlocks}</span>
+                          </div>
+                          {unlocked ? (
+                            <Button size="lg" className="bg-green-500 hover:bg-green-600 w-full mt-2 text-lg font-bold py-3 rounded-xl" disabled>
+                              Unlocked
+                            </Button>
+                          ) : (
+                            <Button size="lg" className="bg-[#FF6A00] hover:bg-[#FF7A1A] w-full mt-2 text-lg font-bold py-3 rounded-xl text-white transition-colors duration-200 shadow-md hover:scale-105" onClick={() => handleUnlock(content)}>
+                              Unlock
+                            </Button>
                           )}
-                        </>
-                      )}
-                    </div>
-                    <div className="flex justify-between items-center mb-3">
-                      <span className="text-sm text-[#4B5563] font-medium">Unlocks: {content.unlocks}</span>
-                    </div>
-                    {unlocked ? (
-                      <Button size="lg" className="bg-green-500 hover:bg-green-600 w-full mt-2 text-lg font-bold py-3 rounded-xl" disabled>
-                        Unlocked
-                      </Button>
-                    ) : (
-                      <Button size="lg" className="bg-[#FF6A00] hover:bg-[#FF7A1A] w-full mt-2 text-lg font-bold py-3 rounded-xl text-white transition-colors duration-200 shadow-md hover:scale-105" onClick={() => handleUnlock(content)}>
-                        Unlock
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })
-          )}
-        </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
 
       <PaymentModal 
