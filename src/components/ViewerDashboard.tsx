@@ -58,13 +58,15 @@ const ViewerDashboard = ({ user, onLogout }) => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white">
-      {/* Hero Section with full tangerine background and no Learn More */}
+      {/* Home-style Hero Section for logged-in viewers */}
       <div className="w-full flex items-center justify-center mb-12 pt-10">
-        <div className="text-center w-full bg-gradient-to-r from-orange-400 via-orange-500 to-orange-600 shadow-lg py-16 px-4 mx-auto rounded-none">
-          <h1 className="text-4xl md:text-6xl font-extrabold text-white mb-4 drop-shadow">INFAN Unlock Hub</h1>
-          <p className="text-lg md:text-2xl font-medium mb-6 text-orange-100">Discover & Unlock Exclusive Creator Content</p>
+        <div className="relative w-full bg-gradient-to-r from-orange-400 via-orange-500 to-orange-600 shadow-lg py-16 px-4 mx-auto rounded-none">
+          <h1 className="text-5xl md:text-7xl font-extrabold text-white mb-4 drop-shadow text-center">INFAN</h1>
+          <div className="pt-2 md:pt-8"></div>
+          <h2 className="text-2xl md:text-3xl font-bold text-white mb-4 mt-2 md:mt-8 text-center">Welcome, {user.name}!</h2>
+          <p className="text-lg md:text-xl font-medium mb-6 text-orange-100 text-center">Browse and unlock premium content from top creators. Support your favorites and enjoy exclusive media!</p>
           <div className="flex justify-center gap-4">
-            <Button className="bg-white text-orange-600 hover:bg-orange-100 px-8 py-3 text-lg font-semibold rounded-full shadow-lg border-2 border-white">Get Started</Button>
+            <Button className="bg-white text-orange-600 hover:bg-orange-100 px-8 py-3 text-lg font-semibold rounded-full shadow-lg border-2 border-white">Browse Creators</Button>
           </div>
         </div>
       </div>
@@ -126,8 +128,8 @@ const ViewerDashboard = ({ user, onLogout }) => {
                       )}
                       {/* Price strip overlay */}
                       <div
-                        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-6 py-2 rounded-full bg-gradient-to-r from-orange-400 via-orange-500 to-orange-600 text-white text-base font-bold shadow-lg border-2 border-white flex items-center gap-2"
-                        style={{ pointerEvents: 'none', minWidth: 100, zIndex: 10 }}
+                        className="absolute left-0 top-0 px-4 py-2 bg-gradient-to-r from-orange-400 via-orange-500 to-orange-600 text-white text-base font-bold shadow-lg rounded-br-2xl rounded-tl-2xl flex items-center gap-2"
+                        style={{ pointerEvents: 'none', zIndex: 10 }}
                       >
                         ₹{content.price}
                       </div>
