@@ -123,7 +123,8 @@ const ViewerDashboard = ({ user, onLogout }) => {
           Object.entries(
             allContent
               .filter(content => {
-                const creatorName = content.creatorName || content.displayName || content.creatorId || 'Unknown';
+                // Always use .name for search and grouping if available
+                const creatorName = content.name || content.displayName || content.creatorName || content.creatorId || 'Unknown';
                 if (search && !(
                   content.title?.toLowerCase().includes(search.toLowerCase()) ||
                   content.description?.toLowerCase().includes(search.toLowerCase()) ||
@@ -141,28 +142,20 @@ const ViewerDashboard = ({ user, onLogout }) => {
                 return 0;
               })
               .reduce((acc, content) => {
-                // Use UID as group key, but group by unique creator (by uid)
                 // Always use UID as group key for creators
                 const creatorKey = content.creatorId || content.uid || 'Unknown';
-                if (!acc[creatorKey]) acc[creatorKey] = [];
-                acc[creatorKey].push(content);
+                if (!acc[creatorKey]) acc[creatorKey] = { contents: [], creatorName: '' };
+                acc[creatorKey].contents.push(content);
+                // Set creatorName if not already set and available
+                if (!acc[creatorKey].creatorName) {
+                  acc[creatorKey].creatorName = content.name || content.displayName || content.creatorName || content.creatorId || 'Unknown Creator';
+                }
                 return acc;
               }, {})
-          ).map(([creatorId, contents]) => {
-            // Fix TS type: contents is unknown, so cast to any[]
-            const groupContents = contents as any[];
-            // Find the best name for the creator (prefer .name, then .displayName, then .creatorName, fallback to creatorId)
-            // Try to find the creator object from a creators collection if available in allContent, else use the first content's fields
-            let creatorName = '';
-            if (groupContents[0]?.name) {
-              creatorName = groupContents[0].name;
-            } else if (groupContents[0]?.displayName) {
-              creatorName = groupContents[0].displayName;
-            } else if (groupContents[0]?.creatorName) {
-              creatorName = groupContents[0].creatorName;
-            } else {
-              creatorName = creatorId !== 'Unknown' ? creatorId : 'Unknown Creator';
-            }
+          ).map(([creatorId, group]) => {
+            const groupObj = group as { contents: any[]; creatorName: string };
+            const groupContents = groupObj.contents;
+            const creatorName = groupObj.creatorName;
             return (
               <div key={creatorId} className="mb-12">
                 <div className="flex items-center gap-3 mb-4">
@@ -182,6 +175,18 @@ const ViewerDashboard = ({ user, onLogout }) => {
                             <div className="flex-1">
                               <CardTitle className="text-xl font-bold text-[#22223B] truncate tracking-tight">{content.title}</CardTitle>
                               <p className="text-base text-[#4B5563] truncate font-medium">{content.description}</p>
+                              {/* Date uploaded */}
+                              {content.createdAt && (
+                                <div className="text-xs text-gray-400 mt-1">
+                                  Uploaded: {new Date(
+                                    typeof content.createdAt === 'object' && content.createdAt.seconds
+                                      ? content.createdAt.seconds * 1000
+                                      : typeof content.createdAt === 'number'
+                                        ? content.createdAt
+                                        : Date.parse(content.createdAt)
+                                  ).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                                </div>
+                              )}
                               {/* Removed badge with creator info from card */}
                             </div>
                             {/* Price badge top-right */}
