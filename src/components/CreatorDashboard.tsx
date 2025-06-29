@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Upload, Wallet, LogOut, Share, TrendingUp } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 
+
 const CreatorDashboard = ({ user, onLogout }) => {
   const [walletBalance, setWalletBalance] = useState(user.walletBalance);
   const [uploadData, setUploadData] = useState({
@@ -77,7 +78,8 @@ const CreatorDashboard = ({ user, onLogout }) => {
         mediaUrl,
         creatorId: user.email,
         createdAt: serverTimestamp(),
-        unlocks: 0
+        unlocks: 0,
+        earnings: 0
       });
       setUploadSuccess(true);
       setUploadData({ title: '', description: '', price: '', file: null });
@@ -195,7 +197,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
                 <div>
                   <p className="text-gray-600">Total Earnings</p>
                   <p className="text-3xl font-bold text-orange-600">
-                    ₹{contents.reduce((sum, content) => sum + content.earnings, 0)}
+                    ₹{contents.reduce((sum, content) => sum + (typeof content.earnings === 'number' ? content.earnings : 0), 0)}
                   </p>
                 </div>
                 <TrendingUp className="w-8 h-8 text-orange-500" />
