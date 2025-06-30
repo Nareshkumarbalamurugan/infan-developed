@@ -1,4 +1,5 @@
 
+
 import { useState } from 'react';
 import { createOrder } from "../lib/api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -7,62 +8,55 @@ import { Card, CardContent } from "@/components/ui/card";
 import { CreditCard, Smartphone, Wallet } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 
+
 const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
-  const [selectedMethod, setSelectedMethod] = useState('razorpay');
+  const [selectedMethod, setSelectedMethod] = useState('cashfree');
   const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
 
   if (!content) return null;
 
   const handlePayment = async () => {
+    console.log("handlePayment called", content);
     setIsProcessing(true);
     toast({
       title: "Processing Payment...",
       description: "Please wait while we process your payment",
     });
     try {
-      // 1. Call backend to create Razorpay order
+      // 1. Call backend to create Cashfree order
       const order = await createOrder({
         amount: content.price,
         creatorId: content.creatorId || content.creatorName || "demo-creator",
         notes: { contentId: content.id, contentTitle: content.title },
       }) as any;
 
-      // 2. Open Razorpay Checkout
-      const options = {
-        key: 'rzp_test_Qyeuq8WMWyUtaj', // TODO: Replace with your Razorpay public key
-        amount: order.amount,
-        currency: order.currency,
-        order_id: order.id,
-        name: 'INFAN',
-        description: 'Unlock Content',
-        handler: function (response) {
-          toast({
-            title: "Payment Initiated!",
-            description: `Payment ID: ${response.razorpay_payment_id}`,
-          });
-        },
-        prefill: {
-          email: content.viewerEmail || '',
-        },
-        notes: {
-          contentId: content.id,
-          creatorId: content.creatorId || content.creatorName || "demo-creator",
-        },
-        theme: { color: '#ff9800' },
-        modal: {
-          ondismiss: () => {
-            // Close the PaymentModal and remove any overlay when Razorpay modal is closed
-            onClose();
-          }
+      // 2. Open Cashfree v3 Checkout (correct usage)
+      if (!window.Cashfree) {
+        toast({
+          title: "Payment Error",
+          description: "Cashfree SDK not loaded. Please refresh the page.",
+          variant: "destructive"
+        });
+        setIsProcessing(false);
+        return;
+      }
+      // v3 SDK integration (Cashfree v3 Web SDK)
+      const cashfree = window.Cashfree({ mode: "production" }); // or "sandbox" as needed
+      cashfree.checkout({
+        paymentSessionId: order.payment_session_id,
+        redirectTarget: '_self',
+      }).then((result) => {
+        if (result && result.paymentDetails && result.paymentDetails.order && result.paymentDetails.order.status === 'PAID') {
+          onPaymentSuccess(content.id);
+        } else {
+          toast({ title: 'Payment Failed', description: 'Payment was not successful.', variant: 'destructive' });
         }
-      };
-      // @ts-ignore
-      const rzp = new window.Razorpay(options);
-      // Close your PaymentModal immediately so only Razorpay modal is visible
-      onClose();
-      rzp.open();
-      setIsProcessing(false);
+        setIsProcessing(false);
+      }).catch((err) => {
+        toast({ title: 'Payment Failed', description: err.message || 'Please try again later', variant: 'destructive' });
+        setIsProcessing(false);
+      });
     } catch (err) {
       toast({
         title: "Payment Failed",
@@ -75,23 +69,12 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
 
   const paymentMethods = [
     {
-      id: 'razorpay',
-      name: 'Razorpay',
+      id: 'cashfree',
+      name: 'Cashfree',
       description: 'UPI, Cards, Net Banking & More',
       icon: CreditCard
-    },
-    {
-      id: 'upi',
-      name: 'UPI',
-      description: 'Pay directly with UPI',
-      icon: Smartphone
-    },
-    {
-      id: 'wallet',
-      name: 'Wallet',
-      description: 'Use your wallet balance',
-      icon: Wallet
     }
+    // Add more methods if Cashfree supports them
   ];
 
   return (

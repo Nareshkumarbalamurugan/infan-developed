@@ -7,81 +7,77 @@ dotenv.config();
 
 const router = express.Router();
 
-const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID;
-const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET;
-const razorpayAuth = {
-  auth: {
-    username: RAZORPAY_KEY_ID,
-    password: RAZORPAY_KEY_SECRET,
-  },
-};
 
-// Helper: Create or reuse contact
-async function getOrCreateContact(name, email, upi) {
-  // Search for contact by email (not directly supported, so always create for demo)
+const CASHFREE_PAYOUT_CLIENT_ID = process.env.CASHFREE_PAYOUT_CLIENT_ID;
+const CASHFREE_PAYOUT_CLIENT_SECRET = process.env.CASHFREE_PAYOUT_CLIENT_SECRET;
+let payoutToken = null;
+
+// Helper: Get Cashfree Payout Auth Token
+async function getPayoutToken() {
+  if (payoutToken) return payoutToken;
   const res = await axios.post(
-    'https://api.razorpay.com/v1/contacts',
+    'https://payout-gamma.cashfree.com/payout/v1/authorize',
     {
-      name,
-      email,
-      type: 'employee',
-      reference_id: email,
-    },
-    razorpayAuth
+      client_id: CASHFREE_PAYOUT_CLIENT_ID,
+      client_secret: CASHFREE_PAYOUT_CLIENT_SECRET
+    }
   );
-  return res.data.id;
+  payoutToken = res.data.data.token;
+  return payoutToken;
 }
 
-// Helper: Create or reuse fund account
-async function getOrCreateFundAccount(contactId, upi) {
+// Helper: Add beneficiary (UPI)
+async function addBeneficiary({ name, email, upi, phone, id }) {
+  const token = await getPayoutToken();
   const res = await axios.post(
-    'https://api.razorpay.com/v1/fund_accounts',
+    'https://payout-gamma.cashfree.com/payout/v1/addBeneficiary',
     {
-      contact_id: contactId,
-      account_type: 'vpa',
-      vpa: { address: upi },
+      beneId: id,
+      name,
+      email,
+      phone,
+      vpa: upi,
+      address1: 'N/A',
     },
-    razorpayAuth
+    { headers: { Authorization: `Bearer ${token}` } }
   );
-  return res.data.id;
+  return res.data;
 }
 
 // Submit UPI for payout
 router.post('/submit-upi', async (req, res) => {
   try {
-    const { name, email, upi } = req.body;
-    const contactId = await getOrCreateContact(name, email, upi);
-    const fundAccountId = await getOrCreateFundAccount(contactId, upi);
-    res.json({ contactId, fundAccountId });
+    const { name, email, upi, phone, id } = req.body;
+    const result = await addBeneficiary({ name, email, upi, phone, id });
+    res.json(result);
   } catch (err) {
     console.error('Payout contact error:', err.response?.data || err);
-    res.status(500).json({ error: 'Contact/fund account creation failed' });
+    res.status(500).json({ error: 'Beneficiary creation failed' });
   }
 });
 
 // Withdraw payout
 router.post('/withdraw', async (req, res) => {
   try {
-    const { creatorId, fundAccountId, amount } = req.body;
+    const { creatorId, beneId, amount } = req.body;
     const wallet = await getWallet(creatorId);
     if (wallet < amount) return res.status(400).json({ error: 'Insufficient balance' });
     // Deduct wallet first
     await deductWallet(creatorId, amount);
     // Payout
+    const token = await getPayoutToken();
     const payoutRes = await axios.post(
-      'https://api.razorpay.com/v1/payouts',
+      'https://payout-gamma.cashfree.com/payout/v1/requestTransfer',
       {
-        account_number: '2323230076543210', // Replace with your virtual account
-        fund_account_id: fundAccountId,
-        amount: Math.round(amount * 100),
-        currency: 'INR',
-        mode: 'UPI',
-        purpose: 'payout',
-        queue_if_low_balance: true,
+        beneId,
+        amount,
+        transferId: `payout_${creatorId}_${Date.now()}`,
+        transferMode: 'upi',
+        remarks: 'Creator Payout',
       },
-      razorpayAuth
+      { headers: { Authorization: `Bearer ${token}` } }
     );
-    res.json({ status: payoutRes.data.status, payoutId: payoutRes.data.id });
+    res.json({ status: payoutRes.data.status, referenceId: payoutRes.data.data.referenceId });
   } catch (err) {
     console.error('Payout error:', err.response?.data || err);
     res.status(500).json({ error: 'Payout failed' });

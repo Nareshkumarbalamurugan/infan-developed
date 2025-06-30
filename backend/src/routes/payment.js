@@ -1,5 +1,6 @@
 import express from 'express';
-import Razorpay from 'razorpay';
+
+import axios from 'axios';
 import dotenv from 'dotenv';
 import { updateWallet } from '../utils/wallet.js';
 
@@ -7,30 +8,55 @@ dotenv.config();
 
 const router = express.Router();
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
-
 
 // Test GET route
 router.get('/', (req, res) => {
   res.send('Payment API is working');
 });
 
-// Create Razorpay order
+// Create Cashfree order
 router.post('/order', async (req, res) => {
   try {
-    const { amount, currency = 'INR', creatorId, notes } = req.body;
-    const order = await razorpay.orders.create({
-      amount: Math.round(amount * 100), // in paise
-      currency,
-      notes: { creatorId, ...notes },
-    });
-    res.json(order);
+    const { amount, creatorId, notes } = req.body;
+    // Sanitize customer_id for Cashfree (alphanumeric, underscore, hyphen only)
+    let customerId = creatorId || 'demo_creator';
+    customerId = String(customerId).replace(/[^a-zA-Z0-9_-]/g, '_');
+    // Use production endpoint for production keys
+    const endpoint = 'https://api.cashfree.com/pg/orders';
+    const response = await axios.post(
+      endpoint,
+      {
+        order_amount: amount,
+        order_currency: 'INR',
+        customer_details: {
+          customer_id: customerId,
+          customer_email: notes?.viewerEmail || 'test@example.com',
+          customer_phone: '9999999999'
+        },
+        order_meta: {
+          return_url: 'https://infan.onrender.com/payment-success', // Use your whitelisted domain
+        },
+        order_note: notes?.contentTitle || '',
+      },
+      {
+        headers: {
+          'x-client-id': process.env.CASHFREE_APP_ID,
+          'x-client-secret': process.env.CASHFREE_SECRET_KEY,
+          'x-api-version': '2022-09-01',
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+    console.log('Cashfree order response:', response.data);
+    res.json(response.data);
   } catch (err) {
-    console.error('Order creation error:', err);
-    res.status(500).json({ error: 'Order creation failed' });
+    if (err.response) {
+      console.error('Order creation error:', err.response.data);
+      res.status(500).json({ error: 'Order creation failed', details: err.response.data });
+    } else {
+      console.error('Order creation error:', err);
+      res.status(500).json({ error: 'Order creation failed', details: err.message });
+    }
   }
 });
 
