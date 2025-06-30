@@ -11,6 +11,8 @@ import ShippingPolicy from "./pages/ShippingPolicy";
 import TermsAndConditions from "./pages/TermsAndConditions";
 import CancellationsAndRefunds from "./pages/CancellationsAndRefunds";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
+import PaymentSuccess from "./pages/PaymentSuccess";
+import ContentView from "./pages/ContentView";
 
 const queryClient = new QueryClient();
 
@@ -27,6 +29,9 @@ const App = () => (
           <Route path="/TermsAndConditions" element={<TermsAndConditions />} />
           <Route path="/CancellationsAndRefunds" element={<CancellationsAndRefunds />} />
           <Route path="/PrivacyPolicy" element={<PrivacyPolicy />} />
+          <Route path="/payment-success" element={<PaymentSuccess />} />
+          <Route path="/content/:contentId" element={<ContentView />} />
+
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

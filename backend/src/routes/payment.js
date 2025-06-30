@@ -34,7 +34,8 @@ router.post('/order', async (req, res) => {
           customer_phone: '9999999999'
         },
         order_meta: {
-          return_url: 'https://infan.onrender.com/payment-success', // Use your whitelisted domain
+          // Pass contentId as a query param so frontend can redirect to the unlocked content
+          return_url: `https://infan.onrender.com/payment-success?contentId=${encodeURIComponent(notes?.contentId || notes?.contentID || notes?.id || '')}`,
         },
         order_note: notes?.contentTitle || '',
       },
