@@ -45,6 +45,18 @@ const ContentView = () => {
               <img src={content.mediaUrl} alt={content.title} className="w-full rounded-lg mb-4" />
             )
           )}
+          {content.mediaUrl && (
+            <a
+              href={content.mediaUrl}
+              download
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block px-4 py-2 mb-2 bg-orange-500 text-white rounded-lg font-semibold shadow hover:bg-orange-600 transition-colors duration-150"
+              style={{ textAlign: 'center' }}
+            >
+              Download
+            </a>
+          )}
           <div className="text-sm text-gray-500">By: {content.name || content.creatorName || content.creatorId}</div>
           <div className="text-sm text-gray-400 mt-2">Price: ₹{content.price}</div>
         </CardContent>

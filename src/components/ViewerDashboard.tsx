@@ -16,7 +16,25 @@ const ViewerDashboard = ({ user, onLogout }) => {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("date-desc");
   const [showLockInfo, setShowLockInfo] = useState(null); // contentId for mini modal
-  const [unlockedContent, setUnlockedContent] = useState(new Set([1])); // Pre-unlock one item
+  const [unlockedContent, setUnlockedContent] = useState(new Set());
+  // Fetch unlocked content for this user from Firestore
+  useEffect(() => {
+    if (!user || !user.email) return;
+    const fetchUnlocks = async () => {
+      try {
+        const { db } = await import("../lib/firebase");
+        const { collection, getDocs, query, where } = await import("firebase/firestore");
+        const q = query(collection(db, "unlocks"), where("viewerId", "==", user.email));
+        const snap = await getDocs(q);
+        const unlockedIds = new Set(snap.docs.map(doc => doc.data().contentId));
+        setUnlockedContent(unlockedIds);
+      } catch (err) {
+        setUnlockedContent(new Set());
+        console.error('Error fetching unlocks:', err);
+      }
+    };
+    fetchUnlocks();
+  }, [user && user.email]);
   const [paymentModal, setPaymentModal] = useState({ isOpen: false, content: null });
   const [showUnlockedCard, setShowUnlockedCard] = useState(null); // content to show after payment
   const { toast } = useToast();
@@ -45,7 +63,21 @@ const ViewerDashboard = ({ user, onLogout }) => {
 
   // After payment, unlock content and show confirmation
   const handlePaymentSuccess = (contentId) => {
-    setUnlockedContent(prev => new Set([...prev, contentId]));
+    // Refetch unlocks from Firestore to update UI
+    if (user && user.email) {
+      (async () => {
+        try {
+          const { db } = await import("../lib/firebase");
+          const { collection, getDocs, query, where } = await import("firebase/firestore");
+          const q = query(collection(db, "unlocks"), where("viewerId", "==", user.email));
+          const snap = await getDocs(q);
+          const unlockedIds = new Set(snap.docs.map(doc => doc.data().contentId));
+          setUnlockedContent(unlockedIds);
+        } catch (err) {
+          setUnlockedContent(new Set());
+        }
+      })();
+    }
     setPaymentModal({ isOpen: false, content: null });
     // Find the unlocked content and show it in a card
     const unlocked = allContent.find(c => c.id === contentId);
