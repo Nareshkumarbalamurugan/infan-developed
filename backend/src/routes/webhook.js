@@ -20,18 +20,34 @@ router.post(
       // Cashfree sends payment status in req.body
       const event = req.body.event;
       const paymentData = req.body.data?.payment;
+      console.log('Webhook received:', JSON.stringify(req.body, null, 2));
       if (event === 'PAYMENT_SUCCESS' && paymentData) {
         // Extract viewerId/email and contentId from paymentData or order meta/notes
         const orderMeta = paymentData.order_meta || {};
-        const notes = paymentData.order_note || {};
-        // Try to get contentId and viewerId/email
-        let contentId = orderMeta.return_url ? (new URL(orderMeta.return_url)).searchParams.get('contentId') : null;
-        if (!contentId && notes.contentId) contentId = notes.contentId;
-        // You may need to adjust this depending on how you pass viewer info
+        let contentId = null;
+        // Try to get contentId from return_url
+        if (orderMeta.return_url) {
+          try {
+            contentId = (new URL(orderMeta.return_url)).searchParams.get('contentId');
+          } catch (e) {
+            contentId = null;
+          }
+        }
+        // Fallback: try to parse order_note as JSON if it's a string
+        let notes = paymentData.order_note;
+        if (typeof notes === 'string') {
+          try {
+            notes = JSON.parse(notes);
+          } catch (e) {
+            notes = {};
+          }
+        }
+        if (!contentId && notes && notes.contentId) contentId = notes.contentId;
+        // Use customer_email as viewerId
         const viewerId = paymentData.customer_details?.customer_email || paymentData.customer_details?.customer_id;
         // Get creatorId from notes or meta (adjust as per your order creation logic)
         const creatorId = notes.creatorId || notes.creatorID || notes.creator || null;
-        const amount = Number(paymentData.amount);
+        const amount = Number(paymentData.amount || paymentData.order_amount);
 
         if (contentId && viewerId) {
           console.log('Creating unlock:', { viewerId, contentId });
