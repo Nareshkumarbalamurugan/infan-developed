@@ -44,8 +44,8 @@ router.post('/order', async (req, res) => {
           customer_phone: '9999999999'
         },
         order_meta: {
-          // Pass contentId as a query param so frontend can redirect to the unlocked content
-          return_url: `https://infan.onrender.com/payment-success?contentId=${encodeURIComponent(notes?.contentId || notes?.contentID || notes?.id || '')}`,
+          // Use {order_id} placeholder so Cashfree injects the real order_id in the return URL
+          return_url: `https://infan.onrender.com/payment-success?contentId=${encodeURIComponent(notes?.contentId || notes?.contentID || notes?.id || '')}&order_id={order_id}`,
         },
         order_note: orderNote,
       },
