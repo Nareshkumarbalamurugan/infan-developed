@@ -1,6 +1,7 @@
 
 
 import { useState } from 'react';
+import { getAuth } from "firebase/auth";
 import { createOrder } from "../lib/api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -25,10 +26,14 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
     });
     try {
       // 1. Call backend to create Cashfree order
+      // Get the logged-in user's email
+      const auth = getAuth();
+      const user = auth.currentUser;
+      const viewerEmail = user?.email || "test@example.com";
       const order = await createOrder({
         amount: content.price,
         creatorId: content.creatorId || content.creatorName || "demo-creator",
-        notes: { contentId: content.id, contentTitle: content.title },
+        notes: { contentId: content.id, contentTitle: content.title, viewerEmail },
       }) as any;
 
       // 2. Open Cashfree v3 Checkout (correct usage)
