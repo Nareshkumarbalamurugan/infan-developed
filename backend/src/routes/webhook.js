@@ -112,6 +112,24 @@ router.post(
           console.log('Extracted contentId from order_note:', contentId);
         }
 
+        // If contentId is still missing, try to fetch from Firestore using order_id
+        if (!contentId && paymentData.order_id) {
+          try {
+            const metaDoc = await db.collection('orderMeta').doc(paymentData.order_id).get();
+            if (metaDoc.exists) {
+              const meta = metaDoc.data();
+              contentId = meta.contentId;
+              const creatorId = meta.creatorId;
+              const viewerId = meta.viewerEmail;
+              console.log('Fetched order meta from Firestore:', meta);
+            } else {
+              console.log('No orderMeta found for order_id:', paymentData.order_id);
+            }
+          } catch (err) {
+            console.error('Error fetching orderMeta from Firestore:', err);
+          }
+        }
+
         // Use customer_email as viewerId
         // Try to get customer_details from paymentData or req.body.data.customer_details
         const customerDetails = paymentData.customer_details || webhookData.data?.customer_details || {};

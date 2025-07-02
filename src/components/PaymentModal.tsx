@@ -1,5 +1,3 @@
-
-
 import { useState } from 'react';
 import { getAuth } from "firebase/auth";
 import { createOrder } from "../lib/api";
@@ -84,9 +82,12 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="w-full max-w-xs sm:max-w-md md:max-w-lg overflow-y-auto" style={{ maxHeight: '90vh' }}>
+      <DialogContent
+        className="w-full max-w-xs sm:max-w-md md:max-w-lg px-2 sm:px-6 py-4 sm:py-8 rounded-2xl"
+        style={{ maxHeight: '90vh' }}
+      >
         <DialogHeader>
-          <DialogTitle className="text-center text-xl font-bold text-orange-600">
+          <DialogTitle className="text-center text-lg sm:text-xl font-bold text-orange-600">
             Unlock Premium Content
           </DialogTitle>
         </DialogHeader>
@@ -97,62 +98,56 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
             <CardContent className="p-4">
               <div className="text-center">
                 <h3 className="font-semibold text-gray-800 text-base sm:text-lg">{content.title}</h3>
-                <p className="text-xs sm:text-sm text-gray-600 mb-2">by {content.creatorName}</p>
+                <p className="text-xs sm:text-sm text-gray-600 mb-2 break-all">{content.creatorName}</p>
                 <div className="text-xl sm:text-2xl font-bold text-orange-600">₹{content.price}</div>
               </div>
             </CardContent>
           </Card>
 
           {/* Payment Methods */}
-          <div className="space-y-2">
-            <h4 className="font-semibold text-gray-700 text-sm sm:text-base">Choose Payment Method</h4>
-            {paymentMethods.map((method) => (
-              <Card 
-                key={method.id}
-                className={`cursor-pointer transition-all ${
-                  selectedMethod === method.id 
-                    ? 'border-orange-500 bg-orange-50' 
-                    : 'border-gray-200 hover:border-orange-300'
+          <h4 className="font-semibold text-gray-700 text-sm sm:text-base">Choose Payment Method</h4>
+          {paymentMethods.map((method) => (
+            <Card
+              key={method.id}
+              className={`cursor-pointer transition-all ${selectedMethod === method.id
+                  ? 'border-orange-500 bg-orange-50'
+                  : 'border-gray-200 hover:border-orange-300'
                 }`}
-                onClick={() => setSelectedMethod(method.id)}
-              >
-                <CardContent className="p-3">
-                  <div className="flex items-center space-x-3">
-                    <method.icon className={`w-5 h-5 ${
-                      selectedMethod === method.id ? 'text-orange-600' : 'text-gray-500'
-                    }`} />
-                    <div className="flex-1">
-                      <div className="font-medium text-xs sm:text-sm">{method.name}</div>
-                      <div className="text-xs text-gray-500">{method.description}</div>
-                    </div>
-                    <div className={`w-4 h-4 rounded-full border-2 ${
-                      selectedMethod === method.id 
-                        ? 'border-orange-500 bg-orange-500' 
-                        : 'border-gray-300'
-                    }`}>
-                      {selectedMethod === method.id && (
-                        <div className="w-full h-full rounded-full bg-white scale-50"></div>
-                      )}
-                    </div>
+              onClick={() => setSelectedMethod(method.id)}
+            >
+              <CardContent className="p-3">
+                <div className="flex items-center space-x-3">
+                  <method.icon className={`w-5 h-5 ${selectedMethod === method.id ? 'text-orange-600' : 'text-gray-500'}`} />
+                  <div className="flex-1">
+                    <div className="font-medium text-xs sm:text-sm">{method.name}</div>
+                    <div className="text-xs text-gray-500">{method.description}</div>
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                  <div className={`w-4 h-4 rounded-full border-2 ${selectedMethod === method.id
+                      ? 'border-orange-500 bg-orange-500'
+                      : 'border-gray-300'
+                    }`}>
+                    {selectedMethod === method.id && (
+                      <div className="w-full h-full rounded-full bg-white scale-50"></div>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
 
           {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row gap-3 pt-4">
-            <Button 
-              variant="outline" 
+          <div className="flex flex-col sm:flex-row gap-3 mt-2">
+            <Button
+              variant="outline"
               onClick={onClose}
-              className="flex-1 py-3 text-base"
+              className="w-full sm:w-auto py-3 text-base"
               disabled={isProcessing}
             >
               Cancel
             </Button>
-            <Button 
+            <Button
               onClick={handlePayment}
-              className="flex-1 bg-orange-500 hover:bg-orange-600 py-3 text-base"
+              className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 py-3 text-base"
               disabled={isProcessing}
             >
               {isProcessing ? 'Processing...' : `Pay ₹${content.price}`}
