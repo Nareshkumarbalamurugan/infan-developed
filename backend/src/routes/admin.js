@@ -2,6 +2,7 @@ import express from 'express';
 import { db, admin as fbAdmin } from '../lib/db.js';
 import axios from 'axios';
 import { parse } from 'json2csv';
+import { deductWallet } from '../utils/wallet.js';
 
 const router = express.Router();
 const ADMIN_EMAIL = 'nareshkumarbalamurugan@gmail.com';
@@ -171,6 +172,59 @@ router.get('/users', requireAdmin, async (req, res) => {
         }
         const snap = await q.get();
         res.json(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// List withdrawals
+router.get('/withdrawals', requireAdmin, async (req, res) => {
+    try {
+        const snap = await db.collection('withdrawals').orderBy('createdAt', 'desc').get();
+        const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        res.json(data);
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// Mark withdrawal as paid
+router.post('/withdrawals/mark-paid', requireAdmin, async (req, res) => {
+    try {
+        const { id } = req.body;
+        if (!id) return res.status(400).json({ error: 'Missing withdrawal id' });
+        await db.collection('withdrawals').doc(id).update({ status: 'paid', paidAt: fbAdmin.firestore.FieldValue.serverTimestamp() });
+        res.json({ success: true });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// Export withdrawals as CSV
+router.get('/withdrawals/export', requireAdmin, async (req, res) => {
+    try {
+        const snap = await db.collection('withdrawals').orderBy('createdAt', 'desc').get();
+        const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const csv = parse(data);
+        res.header('Content-Type', 'text/csv');
+        res.attachment('withdrawals.csv');
+        res.send(csv);
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+// Payment Done for withdrawal (deduct wallet)
+router.post('/withdrawals/payment-done', requireAdmin, async (req, res) => {
+    try {
+        const { id } = req.body;
+        if (!id) return res.status(400).json({ error: 'Missing withdrawal id' });
+        const doc = await db.collection('withdrawals').doc(id).get();
+        if (!doc.exists) return res.status(404).json({ error: 'Withdrawal not found' });
+        const { creator, amount } = doc.data();
+        await deductWallet(creator, amount);
+        await db.collection('withdrawals').doc(id).update({ status: 'paid', paidAt: fbAdmin.firestore.FieldValue.serverTimestamp() });
+        res.json({ success: true });
     } catch (e) {
         res.status(500).json({ error: e.message });
     }

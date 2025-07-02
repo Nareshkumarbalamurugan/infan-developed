@@ -48,6 +48,24 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../public', 'index.html'));
 });
 
+// Add public endpoint for withdrawal requests
+app.post('/api/withdraw', async (req, res) => {
+  try {
+    const { creator, amount, upi } = req.body;
+    if (!creator || !amount || !upi) return res.status(400).json({ error: 'Missing creator, amount, or upi' });
+    await db.collection('withdrawals').add({
+      creator,
+      amount,
+      upi,
+      status: 'pending',
+      createdAt: new Date(),
+    });
+    res.json({ success: true });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 const PORT = process.env.PORT || 5001;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

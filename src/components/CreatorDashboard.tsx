@@ -1,4 +1,3 @@
-
 import { useState, useRef, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +22,12 @@ const CreatorDashboard = ({ user, onLogout }) => {
   const [uploadError, setUploadError] = useState('');
   const fileInputRef = useRef(null);
   const [contents, setContents] = useState([]);
+  const [withdrawModal, setWithdrawModal] = useState(false);
+  const [withdrawUPI, setWithdrawUPI] = useState('');
+  const [withdrawLoading, setWithdrawLoading] = useState(false);
+  const [withdrawError, setWithdrawError] = useState('');
+  const [withdrawSuccess, setWithdrawSuccess] = useState('');
+
   // Drag and drop handler
   const handleDrop = (e) => {
     e.preventDefault();
@@ -130,14 +135,38 @@ const CreatorDashboard = ({ user, onLogout }) => {
       });
       return;
     }
+    setWithdrawModal(true);
+    setWithdrawUPI('');
+    setWithdrawError('');
+    setWithdrawSuccess('');
+  };
 
-    const withdrawAmount = walletBalance;
-    setWalletBalance(0);
-    
-    toast({
-      title: "Withdrawal Successful!",
-      description: `₹${withdrawAmount} has been sent to your UPI ID: ${user.upiId}`,
-    });
+  const submitWithdraw = async () => {
+    setWithdrawLoading(true);
+    setWithdrawError('');
+    setWithdrawSuccess('');
+    // Basic UPI validation
+    if (!withdrawUPI.match(/^[\w.-]+@[\w.-]+$/)) {
+      setWithdrawError('Please enter a valid UPI ID.');
+      setWithdrawLoading(false);
+      return;
+    }
+    try {
+      const res = await fetch('/api/withdraw', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ creator: user.email, amount: walletBalance, upi: withdrawUPI })
+      });
+      if (!res.ok) throw new Error(await res.text());
+      setWithdrawSuccess('Withdrawal request submitted!');
+      setWalletBalance(0);
+      setWithdrawModal(false);
+      toast({ title: 'Withdrawal requested', description: `₹${walletBalance} to ${withdrawUPI}` });
+    } catch (e) {
+      setWithdrawError(e.message || 'Failed to submit withdrawal request.');
+    } finally {
+      setWithdrawLoading(false);
+    }
   };
 
   return (
@@ -151,7 +180,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
           </div>
           <div className="flex items-center space-x-4">
             <span className="text-sm text-gray-600">Welcome, {user.name}</span>
-            <Button 
+            <Button
               onClick={onLogout}
               variant="outline"
               size="sm"
@@ -178,7 +207,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
               </div>
             </CardContent>
           </Card>
-          
+
           <Card>
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
@@ -190,7 +219,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
               </div>
             </CardContent>
           </Card>
-          
+
           <Card>
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
@@ -289,7 +318,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
                         <span className="text-lg font-medium text-gray-500">Drag & drop or click to select a file</span>
                         {uploadData.file && (
                           <>
-                            <span className="mt-2 text-sm text-[#FF6A00]">{uploadData.file.name} ({(uploadData.file.size/1024/1024).toFixed(2)} MB)</span>
+                            <span className="mt-2 text-sm text-[#FF6A00]">{uploadData.file.name} ({(uploadData.file.size / 1024 / 1024).toFixed(2)} MB)</span>
                             <div className="mt-3">
                               {uploadData.file.type.startsWith('image/') ? (
                                 <img
@@ -381,7 +410,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
                 <CardContent>
                   <div className="text-center">
                     <p className="text-4xl font-bold text-orange-600 mb-4">₹{walletBalance}</p>
-                    <Button 
+                    <Button
                       onClick={handleWithdraw}
                       className="w-full bg-orange-500 hover:bg-orange-600"
                       disabled={walletBalance <= 0}
@@ -391,7 +420,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
                   </div>
                 </CardContent>
               </Card>
-              
+
               <Card>
                 <CardHeader>
                   <CardTitle>Shareable Profile Link</CardTitle>
@@ -409,6 +438,26 @@ const CreatorDashboard = ({ user, onLogout }) => {
                 </CardContent>
               </Card>
             </div>
+            {/* Withdraw Modal */}
+            {withdrawModal && (
+              <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
+                <div className="bg-white rounded shadow-lg p-6 min-w-[300px] max-w-[90vw]">
+                  <h3 className="text-lg font-bold mb-2">Withdraw to UPI</h3>
+                  <Input
+                    placeholder="Enter your UPI ID"
+                    value={withdrawUPI}
+                    onChange={e => setWithdrawUPI(e.target.value)}
+                    className="mb-2"
+                  />
+                  {withdrawError && <div className="text-red-600 mb-2">{withdrawError}</div>}
+                  {withdrawSuccess && <div className="text-green-600 mb-2">{withdrawSuccess}</div>}
+                  <div className="flex gap-2 justify-end">
+                    <Button variant="outline" onClick={() => setWithdrawModal(false)}>Cancel</Button>
+                    <Button onClick={submitWithdraw} disabled={withdrawLoading}>{withdrawLoading ? 'Processing...' : 'Submit'}</Button>
+                  </div>
+                </div>
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="profile" className="mt-6">
@@ -417,7 +466,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
                 <CardTitle>Profile Settings</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <EditableProfile user={user} />
+                <EditableProfile user={user} hideUpi />
               </CardContent>
             </Card>
           </TabsContent>
@@ -431,8 +480,8 @@ const CreatorDashboard = ({ user, onLogout }) => {
 
 
 
-function EditableProfile({ user }) {
-  const [profile, setProfile] = useState({ name: user.name || '', upiId: user.upiId || '', email: user.email });
+function EditableProfile({ user, hideUpi }) {
+  const [profile, setProfile] = useState({ name: user.name || '', email: user.email });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
@@ -449,7 +498,6 @@ function EditableProfile({ user }) {
           const data = snap.data();
           setProfile({
             name: data.name || '',
-            upiId: data.upi || data.upiId || '',
             email: data.email || user.email,
           });
         }
@@ -470,7 +518,6 @@ function EditableProfile({ user }) {
       const { doc, setDoc } = await import("firebase/firestore");
       await setDoc(doc(db, "creators", user.email), {
         name: profile.name,
-        upi: profile.upiId,
         email: user.email,
       }, { merge: true });
       toast({ title: "Profile updated!" });
@@ -493,10 +540,6 @@ function EditableProfile({ user }) {
         <div className="border-b pb-6">
           <Label className="text-base font-semibold mb-1">Email</Label>
           <Input className="input-orange text-lg placeholder-gray-400" value={profile.email} readOnly placeholder="Your email" />
-        </div>
-        <div className="border-b pb-6">
-          <Label className="text-base font-semibold mb-1">UPI ID</Label>
-          <Input className="input-orange text-lg placeholder-gray-400" value={profile.upiId} onChange={e => setProfile(p => ({ ...p, upiId: e.target.value }))} placeholder="Enter your UPI ID" />
         </div>
       </div>
       <Button type="submit" className="btn-orange w-full flex items-center justify-center gap-2 text-lg" disabled={saving}>

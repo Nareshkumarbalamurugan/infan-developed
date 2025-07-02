@@ -16,6 +16,7 @@ const navItems = [
     { label: 'Content', key: 'content' },
     { label: 'Creators', key: 'creators' },
     { label: 'Logs', key: 'logs' },
+    { label: 'Withdrawals', key: 'withdrawals' },
 ];
 
 // Enhanced DataTable with search, filter, pagination, row actions, and export
@@ -97,11 +98,14 @@ function DataTable({ columns, data, searchKey, filters = [], actions = [], expor
                             {actions.length > 0 && (
                                 <td className="px-3 py-2 border-b">
                                     {actions.map(action => (
-                                        <button
-                                            key={action.label}
-                                            className="mr-2 px-2 py-1 rounded text-xs bg-gray-200 hover:bg-orange-200"
-                                            onClick={() => action.onClick(row)}
-                                        >{action.label}</button>
+                                        (typeof action.render === 'function' ? action.render(row) : true) && (
+                                            <button
+                                                key={action.label}
+                                                className="mr-2 px-2 py-1 rounded text-xs bg-gray-200 hover:bg-orange-200 disabled:opacity-50"
+                                                onClick={() => action.onClick(row)}
+                                                disabled={action.loading === row.id}
+                                            >{action.loading === row.id ? 'Processing...' : action.label}</button>
+                                        )
                                     ))}
                                 </td>
                             )}
@@ -139,6 +143,8 @@ export default function AdminPanel() {
     const [actionLoading, setActionLoading] = useState(false);
     const [actionError, setActionError] = useState('');
     const [actionSuccess, setActionSuccess] = useState('');
+    const [withdrawals, setWithdrawals] = useState([]);
+    const [withdrawalLoadingId, setWithdrawalLoadingId] = useState(null);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -211,6 +217,10 @@ export default function AdminPanel() {
                     const q = query(collection(db, 'orderMeta'), orderBy('createdAt', 'desc'), limit(50));
                     const snap = await getDocs(q);
                     setLogs(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+                } else if (active === 'withdrawals') {
+                    const res = await fetch('/api/admin/withdrawals', { headers: { 'x-admin-email': ADMIN_EMAIL } });
+                    if (!res.ok) throw new Error(await res.text());
+                    setWithdrawals(await res.json());
                 }
             } catch (e) {
                 setError('Failed to fetch data: ' + (e.message || e));
@@ -272,6 +282,10 @@ export default function AdminPanel() {
                 const q = query(collection(db, 'orderMeta'), orderBy('createdAt', 'desc'), limit(50));
                 const snap = await getDocs(q);
                 setLogs(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+            } else if (active === 'withdrawals') {
+                const res = await fetch('/api/admin/withdrawals', { headers: { 'x-admin-email': ADMIN_EMAIL } });
+                if (!res.ok) throw new Error(await res.text());
+                setWithdrawals(await res.json());
             }
         } catch (e) {
             setError('Failed to fetch data: ' + (e.message || e));
@@ -330,6 +344,42 @@ export default function AdminPanel() {
             setActionError(e.message || 'Action failed');
         } finally {
             setActionLoading(false);
+        }
+    };
+
+    // Add handler for marking withdrawal as paid
+    const markWithdrawalPaid = async (row) => {
+        try {
+            await fetch('/api/admin/withdrawals/mark-paid', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-admin-email': ADMIN_EMAIL },
+                body: JSON.stringify({ id: row.id })
+            });
+            await refreshData();
+        } catch (e) {
+            alert('Failed to mark as paid: ' + (e.message || e));
+        }
+    };
+
+    // Add handler for exporting withdrawals
+    const exportWithdrawals = () => {
+        window.open('/api/admin/withdrawals/export?x-admin-email=' + encodeURIComponent(ADMIN_EMAIL), '_blank');
+    };
+
+    // Add handler for payment done
+    const paymentDone = async (row) => {
+        setWithdrawalLoadingId(row.id);
+        try {
+            await fetch('/api/admin/withdrawals/payment-done', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-admin-email': ADMIN_EMAIL },
+                body: JSON.stringify({ id: row.id })
+            });
+            await refreshData();
+        } catch (e) {
+            alert('Failed to mark as paid and deduct wallet: ' + (e.message || e));
+        } finally {
+            setWithdrawalLoadingId(null);
         }
     };
 
@@ -440,6 +490,25 @@ export default function AdminPanel() {
                         <DataTable columns={['id', 'contentId', 'creatorId', 'viewerEmail', 'createdAt']} data={logs} searchKey="viewerEmail" actions={[
                             { label: 'Edit', onClick: (row) => handleAction('edit', row) }
                         ]} exportable />
+                    </div>
+                )}
+                {active === 'withdrawals' && (
+                    <div>
+                        <h2 className="text-xl font-bold mb-4">Withdrawals</h2>
+                        {error && <div className="text-red-600 mb-2">{error}</div>}
+                        <button className="mb-2 px-3 py-1 bg-orange-500 text-white rounded" onClick={exportWithdrawals}>Export CSV</button>
+                        <DataTable
+                            columns={['creator', 'amount', 'upi', 'status', 'createdAt']}
+                            data={withdrawals}
+                            searchKey="creator"
+                            actions={[{
+                                label: 'Payment Done',
+                                onClick: paymentDone,
+                                loading: withdrawalLoadingId,
+                                render: (row) => row.status !== 'paid',
+                            }]}
+                            exportable={false}
+                        />
                     </div>
                 )}
                 {/* Placeholder Modal for actions */}
