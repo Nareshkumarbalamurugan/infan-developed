@@ -3,8 +3,7 @@ import express from 'express';
 import axios from 'axios';
 import dotenv from 'dotenv';
 import { updateWallet } from '../utils/wallet.js';
-import * as admin from 'firebase-admin';
-import { db } from '../lib/db.js';
+import { db, admin } from '../lib/db.js';
 
 dotenv.config();
 
