@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { auth, db } from "../lib/firebase";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from "firebase/auth";
@@ -17,8 +16,7 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
-    name: '',
-    upiId: ''
+    name: ''
   });
   const { toast } = useToast();
 
@@ -40,14 +38,6 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
       });
       return;
     }
-    if (!isLogin && activeTab === 'creator' && !formData.upiId) {
-      toast({
-        title: "Error",
-        description: "Please enter your UPI ID",
-        variant: "destructive"
-      });
-      return;
-    }
     try {
       let userCred;
       if (isLogin) {
@@ -61,7 +51,6 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
             uid: user.uid,
             name: formData.name,
             email: formData.email,
-            upiId: formData.upiId,
             createdAt: new Date(),
             walletBalance: 0
           });
@@ -198,18 +187,6 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
                       placeholder="Enter your password"
                     />
                   </div>
-                  {!isLogin && (
-                    <div>
-                      <Label htmlFor="upi-id">UPI ID</Label>
-                      <Input
-                        id="upi-id"
-                        type="text"
-                        value={formData.upiId}
-                        onChange={(e) => handleInputChange('upiId', e.target.value)}
-                        placeholder="e.g., priya@okaxis"
-                      />
-                    </div>
-                  )}
                   <Button type="submit" className="btn-orange w-full mt-2">
                     {isLogin ? 'Login' : 'Create Creator Account'}
                   </Button>

@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 
 
 const CreatorDashboard = ({ user, onLogout }) => {
-  const [walletBalance, setWalletBalance] = useState(user.walletBalance);
+  const [walletBalance, setWalletBalance] = useState(0);
   const [uploadData, setUploadData] = useState({
     title: '',
     description: '',
@@ -126,6 +126,21 @@ const CreatorDashboard = ({ user, onLogout }) => {
     console.log('Fetching contents for', user?.email);
   }, [user && user.email]);
 
+  // Fetch wallet balance from Firestore
+  const fetchWalletBalance = async () => {
+    try {
+      const { db } = await import("../lib/firebase");
+      const { doc, getDoc } = await import("firebase/firestore");
+      const walletDoc = await getDoc(doc(db, 'wallets', user.email));
+      setWalletBalance(walletDoc.exists() ? walletDoc.data().balance : 0);
+    } catch (err) {
+      setWalletBalance(0);
+    }
+  };
+  useEffect(() => {
+    fetchWalletBalance();
+  }, [user && user.email]);
+
   const handleWithdraw = () => {
     if (walletBalance <= 0) {
       toast({
@@ -145,7 +160,6 @@ const CreatorDashboard = ({ user, onLogout }) => {
     setWithdrawLoading(true);
     setWithdrawError('');
     setWithdrawSuccess('');
-    // Basic UPI validation
     if (!withdrawUPI.match(/^[\w.-]+@[\w.-]+$/)) {
       setWithdrawError('Please enter a valid UPI ID.');
       setWithdrawLoading(false);
@@ -159,9 +173,9 @@ const CreatorDashboard = ({ user, onLogout }) => {
       });
       if (!res.ok) throw new Error(await res.text());
       setWithdrawSuccess('Withdrawal request submitted!');
-      setWalletBalance(0);
       setWithdrawModal(false);
       toast({ title: 'Withdrawal requested', description: `₹${walletBalance} to ${withdrawUPI}` });
+      await fetchWalletBalance();
     } catch (e) {
       setWithdrawError(e.message || 'Failed to submit withdrawal request.');
     } finally {
