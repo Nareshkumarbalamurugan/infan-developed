@@ -165,28 +165,29 @@ router.post(
             unlockedAt: admin.firestore.FieldValue.serverTimestamp(),
           });
           console.log('Unlock created successfully for viewer:', viewerId, 'and content:', contentId);
+
+          // Create payment record for tracking
+          if (amount) {
+            console.log('Creating payment record:', { viewerId, amount, creatorId, contentId });
+            await db.collection('payments').add({
+              viewerId,
+              creatorId,
+              contentId,
+              amount,
+              paymentId: webhookData.data?.payment?.cf_payment_id || 'unknown',
+              orderId: webhookData.data?.order?.order_id || 'unknown',
+              paymentStatus: webhookData.data?.payment?.payment_status || 'SUCCESS',
+              paymentMethod: webhookData.data?.payment?.payment_group || 'unknown',
+              paymentTime: admin.firestore.FieldValue.serverTimestamp(),
+              createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            });
+            console.log('Payment record created successfully for viewer:', viewerId, 'and content:', contentId);
+          }
         } else {
           console.error('Missing contentId or viewerId', { contentId, viewerId });
           // Log the full webhook data for debugging
           console.log('Full webhook data for debugging:', JSON.stringify(webhookData, null, 2));
-        }
-
-        // Create payment record for tracking
-        if (viewerId && amount) {
-          console.log('Creating payment record:', { viewerId, amount, creatorId, contentId });
-          await db.collection('payments').add({
-            viewerId,
-            creatorId,
-            contentId,
-            amount,
-            paymentId: webhookData.data?.payment?.cf_payment_id || 'unknown',
-            orderId: webhookData.data?.order?.order_id || 'unknown',
-            paymentStatus: webhookData.data?.payment?.payment_status || 'SUCCESS',
-            paymentMethod: webhookData.data?.payment?.payment_group || 'unknown',
-            paymentTime: admin.firestore.FieldValue.serverTimestamp(),
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
-          });
-          console.log('Payment record created successfully for viewer:', viewerId, 'and content:', contentId);
+          return res.status(400).send('Missing contentId or viewerId');
         }
 
         // Revenue split: add 88% to creator's wallet
