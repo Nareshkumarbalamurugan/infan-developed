@@ -18,12 +18,15 @@ router.post(
   async (req, res) => {
     try {
       // Cashfree sends payment status in req.body
-      const event = req.body.event;
-      const paymentData = req.body.data?.payment;
+      // Cashfree webhook compatibility: event can be in 'event' or 'type'
+      const event = req.body.event || req.body.type;
+      // paymentData can be in req.body.data.payment or req.body.data (for some webhooks)
+      let paymentData = req.body.data?.payment || req.body.data?.order || req.body.data;
       console.log('Webhook received:', JSON.stringify(req.body, null, 2));
-      if (event === 'PAYMENT_SUCCESS' && paymentData) {
+      if ((event === 'PAYMENT_SUCCESS' || event === 'PAYMENT_SUCCESS_WEBHOOK') && paymentData) {
         // Extract viewerId/email and contentId from paymentData or order meta/notes
-        const orderMeta = paymentData.order_meta || {};
+        // Try to get order_meta from paymentData or req.body.data.order_meta
+        const orderMeta = paymentData.order_meta || req.body.data?.order_meta || {};
         let contentId = null;
         // Try to get contentId from return_url
         if (orderMeta.return_url) {
@@ -34,7 +37,7 @@ router.post(
           }
         }
         // Fallback: try to parse order_note as JSON if it's a string
-        let notes = paymentData.order_note;
+        let notes = paymentData.order_note || req.body.data?.order_note;
         if (typeof notes === 'string') {
           try {
             notes = JSON.parse(notes);
@@ -44,10 +47,12 @@ router.post(
         }
         if (!contentId && notes && notes.contentId) contentId = notes.contentId;
         // Use customer_email as viewerId
-        const viewerId = paymentData.customer_details?.customer_email || paymentData.customer_details?.customer_id;
+        // Try to get customer_details from paymentData or req.body.data.customer_details
+        const customerDetails = paymentData.customer_details || req.body.data?.customer_details || {};
+        const viewerId = customerDetails.customer_email || customerDetails.customer_id;
         // Get creatorId from notes or meta (adjust as per your order creation logic)
         const creatorId = notes.creatorId || notes.creatorID || notes.creator || null;
-        const amount = Number(paymentData.amount || paymentData.order_amount);
+        const amount = Number(paymentData.amount || paymentData.order_amount || paymentData.payment_amount);
 
         if (contentId && viewerId) {
           console.log('Creating unlock:', { viewerId, contentId });
