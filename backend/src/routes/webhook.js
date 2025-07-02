@@ -194,8 +194,13 @@ router.post(
         if (creatorId && amount) {
           const creatorShare = Math.round(amount * 0.88);
           console.log('Updating creator wallet:', { creatorId, creatorShare, amount });
-          await updateWallet(creatorId, creatorShare);
-          console.log('Creator wallet updated successfully');
+          try {
+            await updateWallet(creatorId, creatorShare);
+            console.log('Creator wallet updated successfully');
+          } catch (walletErr) {
+            console.error('Failed to update wallet:', walletErr);
+            return res.status(500).send('Failed to update wallet: ' + walletErr.message);
+          }
           // Optionally: log commission for admin
           // const commission = amount - creatorShare;
           // await updateWallet('admin', commission);
