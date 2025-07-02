@@ -119,8 +119,8 @@ router.post(
             if (metaDoc.exists) {
               const meta = metaDoc.data();
               contentId = meta.contentId;
-              const creatorId = meta.creatorId;
-              const viewerId = meta.viewerEmail;
+              creatorId = meta.creatorId;
+              viewerId = meta.viewerEmail;
               console.log('Fetched order meta from Firestore:', meta);
             } else {
               console.log('No orderMeta found for order_id:', paymentData.order_id);
@@ -157,7 +157,7 @@ router.post(
             contentId,
             unlockedAt: admin.firestore.FieldValue.serverTimestamp(),
           });
-          console.log('Unlock created successfully');
+          console.log('Unlock created successfully for viewer:', viewerId, 'and content:', contentId);
         } else {
           console.error('Missing contentId or viewerId', { contentId, viewerId });
           // Log the full webhook data for debugging
@@ -166,7 +166,7 @@ router.post(
 
         // Create payment record for tracking
         if (viewerId && amount) {
-          console.log('Creating payment record:', { viewerId, amount, creatorId });
+          console.log('Creating payment record:', { viewerId, amount, creatorId, contentId });
           await db.collection('payments').add({
             viewerId,
             creatorId,
@@ -179,7 +179,7 @@ router.post(
             paymentTime: admin.firestore.FieldValue.serverTimestamp(),
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
           });
-          console.log('Payment record created successfully');
+          console.log('Payment record created successfully for viewer:', viewerId, 'and content:', contentId);
         }
 
         // Revenue split: add 88% to creator's wallet
