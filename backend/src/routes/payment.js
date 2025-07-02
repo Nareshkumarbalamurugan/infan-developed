@@ -79,4 +79,71 @@ router.post('/order', async (req, res) => {
   }
 });
 
+// Verify payment and unlock content (direct verification endpoint)
+router.post('/verify-payment', async (req, res) => {
+  try {
+    const { order_id } = req.body;
+    if (!order_id) return res.status(400).json({ error: 'Missing order_id' });
+
+    // Fetch order details from Cashfree
+    const endpoint = `https://api.cashfree.com/pg/orders/${order_id}`;
+    const cfRes = await axios.get(endpoint, {
+      headers: {
+        'x-client-id': process.env.CASHFREE_APP_ID,
+        'x-client-secret': process.env.CASHFREE_SECRET_KEY,
+        'x-api-version': '2022-09-01',
+        'Content-Type': 'application/json',
+      },
+    });
+    const order = cfRes.data;
+    // Check payment status
+    if (order.order_status !== 'PAID' && order.order_status !== 'COMPLETED') {
+      return res.status(400).json({ error: 'Payment not completed', status: order.order_status });
+    }
+    // Get meta from Firestore
+    const metaDoc = await db.collection('orderMeta').doc(order_id).get();
+    if (!metaDoc.exists) {
+      return res.status(404).json({ error: 'Order metadata not found' });
+    }
+    const meta = metaDoc.data();
+    const contentId = meta.contentId;
+    const creatorId = meta.creatorId;
+    const viewerId = meta.viewerEmail;
+    if (!contentId || !viewerId) {
+      return res.status(400).json({ error: 'Missing contentId or viewerId in order metadata' });
+    }
+    // Check if unlock already exists
+    const unlockSnap = await db.collection('unlocks')
+      .where('viewerId', '==', viewerId)
+      .where('contentId', '==', contentId)
+      .limit(1).get();
+    if (!unlockSnap.empty) {
+      return res.json({ success: true, alreadyUnlocked: true });
+    }
+    // Create unlock
+    await db.collection('unlocks').add({
+      viewerId,
+      contentId,
+      unlockedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    // Create payment record
+    await db.collection('payments').add({
+      viewerId,
+      creatorId,
+      contentId,
+      amount: order.order_amount,
+      paymentId: order.payments?.[0]?.cf_payment_id || 'verify_direct',
+      orderId: order_id,
+      paymentStatus: order.order_status,
+      paymentMethod: order.payments?.[0]?.payment_method || 'unknown',
+      paymentTime: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    return res.json({ success: true, unlocked: true });
+  } catch (err) {
+    console.error('Verify payment error:', err.response?.data || err);
+    return res.status(500).json({ error: 'Verification failed', details: err.response?.data || err.message });
+  }
+});
+
 export default router;

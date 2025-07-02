@@ -31,3 +31,11 @@ export function withdrawPayout(data) {
     body: JSON.stringify(data),
   });
 }
+
+// Verify payment and unlock content
+export function verifyPayment(order_id) {
+  return apiFetch("/payment/verify-payment", {
+    method: "POST",
+    body: JSON.stringify({ order_id }),
+  });
+}

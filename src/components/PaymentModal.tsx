@@ -110,8 +110,8 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
             <Card
               key={method.id}
               className={`cursor-pointer transition-all ${selectedMethod === method.id
-                  ? 'border-orange-500 bg-orange-50'
-                  : 'border-gray-200 hover:border-orange-300'
+                ? 'border-orange-500 bg-orange-50'
+                : 'border-gray-200 hover:border-orange-300'
                 }`}
               onClick={() => setSelectedMethod(method.id)}
             >
@@ -123,8 +123,8 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
                     <div className="text-xs text-gray-500">{method.description}</div>
                   </div>
                   <div className={`w-4 h-4 rounded-full border-2 ${selectedMethod === method.id
-                      ? 'border-orange-500 bg-orange-500'
-                      : 'border-gray-300'
+                    ? 'border-orange-500 bg-orange-500'
+                    : 'border-gray-300'
                     }`}>
                     {selectedMethod === method.id && (
                       <div className="w-full h-full rounded-full bg-white scale-50"></div>
