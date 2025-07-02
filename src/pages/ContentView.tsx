@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getAuth } from "firebase/auth";
 
 const ContentView = () => {
   const { contentId } = useParams();
   const [content, setContent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [unlocked, setUnlocked] = useState(false);
+  const [checkingUnlock, setCheckingUnlock] = useState(true);
 
   useEffect(() => {
     const fetchContent = async () => {
@@ -27,8 +30,34 @@ const ContentView = () => {
     if (contentId) fetchContent();
   }, [contentId]);
 
-  if (loading) return <div className="text-center mt-20">Loading content...</div>;
+  useEffect(() => {
+    const checkUnlock = async () => {
+      setCheckingUnlock(true);
+      try {
+        const { db } = await import("../lib/firebase");
+        const { collection, query, where, getDocs } = await import("firebase/firestore");
+        const auth = getAuth();
+        const user = auth.currentUser;
+        if (!user || !user.email) {
+          setUnlocked(false);
+          setCheckingUnlock(false);
+          return;
+        }
+        const q = query(collection(db, "unlocks"), where("viewerId", "==", user.email), where("contentId", "==", contentId));
+        const snap = await getDocs(q);
+        setUnlocked(!snap.empty);
+      } catch (err) {
+        setUnlocked(false);
+      } finally {
+        setCheckingUnlock(false);
+      }
+    };
+    if (contentId) checkUnlock();
+  }, [contentId]);
+
+  if (loading || checkingUnlock) return <div className="text-center mt-20">Loading content...</div>;
   if (!content) return <div className="text-center mt-20 text-red-500">Content not found.</div>;
+  if (!unlocked) return <div className="text-center mt-20 text-orange-500">You have not unlocked this content yet. Please purchase to access.</div>;
 
   return (
     <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-orange-50 to-white">

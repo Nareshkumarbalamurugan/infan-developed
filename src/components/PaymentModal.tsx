@@ -79,7 +79,7 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="w-full max-w-xs sm:max-w-md md:max-w-lg overflow-y-auto" style={{ maxHeight: '90vh' }}>
         <DialogHeader>
           <DialogTitle className="text-center text-xl font-bold text-orange-600">
             Unlock Premium Content
@@ -91,16 +91,16 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
           <Card className="bg-gradient-to-r from-orange-50 to-orange-100 border-orange-200">
             <CardContent className="p-4">
               <div className="text-center">
-                <h3 className="font-semibold text-gray-800">{content.title}</h3>
-                <p className="text-sm text-gray-600 mb-2">by {content.creatorName}</p>
-                <div className="text-2xl font-bold text-orange-600">₹{content.price}</div>
+                <h3 className="font-semibold text-gray-800 text-base sm:text-lg">{content.title}</h3>
+                <p className="text-xs sm:text-sm text-gray-600 mb-2">by {content.creatorName}</p>
+                <div className="text-xl sm:text-2xl font-bold text-orange-600">₹{content.price}</div>
               </div>
             </CardContent>
           </Card>
 
           {/* Payment Methods */}
           <div className="space-y-2">
-            <h4 className="font-semibold text-gray-700">Choose Payment Method</h4>
+            <h4 className="font-semibold text-gray-700 text-sm sm:text-base">Choose Payment Method</h4>
             {paymentMethods.map((method) => (
               <Card 
                 key={method.id}
@@ -117,7 +117,7 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
                       selectedMethod === method.id ? 'text-orange-600' : 'text-gray-500'
                     }`} />
                     <div className="flex-1">
-                      <div className="font-medium text-sm">{method.name}</div>
+                      <div className="font-medium text-xs sm:text-sm">{method.name}</div>
                       <div className="text-xs text-gray-500">{method.description}</div>
                     </div>
                     <div className={`w-4 h-4 rounded-full border-2 ${
@@ -136,18 +136,18 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex gap-3 pt-4">
+          <div className="flex flex-col sm:flex-row gap-3 pt-4">
             <Button 
               variant="outline" 
               onClick={onClose}
-              className="flex-1"
+              className="flex-1 py-3 text-base"
               disabled={isProcessing}
             >
               Cancel
             </Button>
             <Button 
               onClick={handlePayment}
-              className="flex-1 bg-orange-500 hover:bg-orange-600"
+              className="flex-1 bg-orange-500 hover:bg-orange-600 py-3 text-base"
               disabled={isProcessing}
             >
               {isProcessing ? 'Processing...' : `Pay ₹${content.price}`}
