@@ -23,6 +23,15 @@ router.post('/order', async (req, res) => {
     customerId = String(customerId).replace(/[^a-zA-Z0-9_-]/g, '_');
     // Use production endpoint for production keys
     const endpoint = 'https://api.cashfree.com/pg/orders';
+
+    // Store important data in order_note as JSON for webhook processing
+    const orderNote = JSON.stringify({
+      contentId: notes?.contentId || notes?.contentID || notes?.id || '',
+      contentTitle: notes?.contentTitle || '',
+      creatorId: creatorId,
+      viewerEmail: notes?.viewerEmail || 'test@example.com'
+    });
+
     const response = await axios.post(
       endpoint,
       {
@@ -37,7 +46,7 @@ router.post('/order', async (req, res) => {
           // Pass contentId as a query param so frontend can redirect to the unlocked content
           return_url: `https://infan.onrender.com/payment-success?contentId=${encodeURIComponent(notes?.contentId || notes?.contentID || notes?.id || '')}`,
         },
-        order_note: notes?.contentTitle || '',
+        order_note: orderNote,
       },
       {
         headers: {

@@ -16,28 +16,30 @@ dotenv.config();
 
 const app = express();
 app.use(cors());
-app.use(bodyParser.json());
 
 // For ES modules __dirname workaround
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Serve static files from React build
-app.use(express.static(path.join(__dirname, '../public')));
-
-
 // Only Firebase
 connectFirebase();
 
+// API routes must come BEFORE static file serving
+app.use('/api/payment', paymentRoutes);
+app.use('/api/payout', payoutRoutes);
+
+// Webhook route needs raw body for signature verification
+app.use('/api/webhook', webhookRoutes);
+
+// JSON body parser for other routes
+app.use(bodyParser.json());
+
+// Serve static files from React build (AFTER API routes)
+app.use(express.static(path.join(__dirname, '../public')));
 
 app.get('/', (req, res) => {
   res.send('INFAN Demo Backend Running');
 });
-
-
-app.use('/api/payment', paymentRoutes);
-app.use('/api/payout', payoutRoutes);
-app.use('/api/webhook', webhookRoutes);
 
 // Fallback: serve index.html for SPA
 app.get('*', (req, res) => {

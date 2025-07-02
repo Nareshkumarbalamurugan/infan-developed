@@ -1,5 +1,3 @@
-
-
 import express from 'express';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
@@ -11,48 +9,128 @@ dotenv.config();
 
 const router = express.Router();
 
+// Test endpoint to verify webhook is reachable
+router.get('/', (req, res) => {
+  res.json({
+    status: 'Webhook endpoint is working',
+    timestamp: new Date().toISOString(),
+    message: 'Cashfree webhook endpoint is active and ready to receive webhooks',
+    version: '2.0.0',
+    updated: true
+  });
+});
+
+// Verify Cashfree webhook signature
+function verifyWebhookSignature(payload, signature, secretKey) {
+  try {
+    const expectedSignature = crypto
+      .createHmac('sha256', secretKey)
+      .update(payload)
+      .digest('hex');
+
+    return crypto.timingSafeEqual(
+      Buffer.from(signature),
+      Buffer.from(expectedSignature)
+    );
+  } catch (error) {
+    console.error('Error verifying webhook signature:', error);
+    return false;
+  }
+}
+
 // Cashfree payment webhook
 router.post(
   '/', // Changed from '/cashfree' to '/' so the route is /api/webhook
-  express.json(),
+  express.raw({ type: 'application/json' }), // Use raw body for signature verification
   async (req, res) => {
     try {
+      const payload = req.body.toString();
+      const signature = req.headers['x-webhook-signature'] || req.headers['x-cashfree-signature'];
+
+      console.log('Webhook received with signature:', signature);
+      console.log('Webhook payload:', payload);
+
+      // Verify webhook signature if secret is configured
+      if (process.env.CASHFREE_WEBHOOK_SECRET && signature) {
+        const isValid = verifyWebhookSignature(payload, signature, process.env.CASHFREE_WEBHOOK_SECRET);
+        if (!isValid) {
+          console.error('Invalid webhook signature');
+          return res.status(401).send('Invalid signature');
+        }
+        console.log('Webhook signature verified successfully');
+      } else {
+        console.log('Skipping signature verification (no secret configured)');
+      }
+
+      // Parse the JSON payload
+      const webhookData = JSON.parse(payload);
+      console.log('Parsed webhook data:', JSON.stringify(webhookData, null, 2));
+
       // Cashfree sends payment status in req.body
       // Cashfree webhook compatibility: event can be in 'event' or 'type'
-      const event = req.body.event || req.body.type;
+      const event = webhookData.event || webhookData.type;
       // paymentData can be in req.body.data.payment or req.body.data (for some webhooks)
-      let paymentData = req.body.data?.payment || req.body.data?.order || req.body.data;
-      console.log('Webhook received:', JSON.stringify(req.body, null, 2));
+      let paymentData = webhookData.data?.payment || webhookData.data?.order || webhookData.data;
+
       if ((event === 'PAYMENT_SUCCESS' || event === 'PAYMENT_SUCCESS_WEBHOOK') && paymentData) {
         // Extract viewerId/email and contentId from paymentData or order meta/notes
         // Try to get order_meta from paymentData or req.body.data.order_meta
-        const orderMeta = paymentData.order_meta || req.body.data?.order_meta || {};
+        const orderMeta = paymentData.order_meta || webhookData.data?.order_meta || {};
         let contentId = null;
+
         // Try to get contentId from return_url
         if (orderMeta.return_url) {
           try {
-            contentId = (new URL(orderMeta.return_url)).searchParams.get('contentId');
+            const url = new URL(orderMeta.return_url);
+            contentId = url.searchParams.get('contentId');
+            console.log('Extracted contentId from return_url:', contentId);
           } catch (e) {
+            console.log('Error parsing return_url:', e.message);
             contentId = null;
           }
         }
-        // Fallback: try to parse order_note as JSON if it's a string
-        let notes = paymentData.order_note || req.body.data?.order_note;
+
+        // Parse order_note as JSON to get stored data
+        let notes = paymentData.order_note || webhookData.data?.order_note;
+        let orderData = {};
+
+        console.log('Raw order_note:', notes);
+
         if (typeof notes === 'string') {
           try {
-            notes = JSON.parse(notes);
+            orderData = JSON.parse(notes);
+            console.log('Parsed order_note:', orderData);
           } catch (e) {
-            notes = {};
+            console.log('Error parsing order_note as JSON:', e.message);
+            orderData = {};
           }
         }
-        if (!contentId && notes && notes.contentId) contentId = notes.contentId;
+
+        // Extract data from order_note JSON
+        if (!contentId && orderData.contentId) {
+          contentId = orderData.contentId;
+          console.log('Extracted contentId from order_note:', contentId);
+        }
+
         // Use customer_email as viewerId
         // Try to get customer_details from paymentData or req.body.data.customer_details
-        const customerDetails = paymentData.customer_details || req.body.data?.customer_details || {};
-        const viewerId = customerDetails.customer_email || customerDetails.customer_id;
-        // Get creatorId from notes or meta (adjust as per your order creation logic)
-        const creatorId = notes.creatorId || notes.creatorID || notes.creator || null;
+        const customerDetails = paymentData.customer_details || webhookData.data?.customer_details || {};
+        const viewerId = customerDetails.customer_email || orderData.viewerEmail || customerDetails.customer_id;
+
+        // Get creatorId from order_note JSON (this is the actual creator email)
+        const creatorId = orderData.creatorId || customerDetails.customer_id || notes?.creatorId || notes?.creatorID || notes?.creator || null;
         const amount = Number(paymentData.amount || paymentData.order_amount || paymentData.payment_amount);
+
+        console.log('Processing payment:', {
+          viewerId,
+          contentId,
+          creatorId,
+          amount,
+          event,
+          customerDetails,
+          orderData,
+          orderMeta
+        });
 
         if (contentId && viewerId) {
           console.log('Creating unlock:', { viewerId, contentId });
@@ -61,19 +139,47 @@ router.post(
             contentId,
             unlockedAt: admin.firestore.FieldValue.serverTimestamp(),
           });
+          console.log('Unlock created successfully');
         } else {
           console.error('Missing contentId or viewerId', { contentId, viewerId });
+          // Log the full webhook data for debugging
+          console.log('Full webhook data for debugging:', JSON.stringify(webhookData, null, 2));
+        }
+
+        // Create payment record for tracking
+        if (viewerId && amount) {
+          console.log('Creating payment record:', { viewerId, amount, creatorId });
+          await db.collection('payments').add({
+            viewerId,
+            creatorId,
+            contentId,
+            amount,
+            paymentId: webhookData.data?.payment?.cf_payment_id || 'unknown',
+            orderId: webhookData.data?.order?.order_id || 'unknown',
+            paymentStatus: webhookData.data?.payment?.payment_status || 'SUCCESS',
+            paymentMethod: webhookData.data?.payment?.payment_group || 'unknown',
+            paymentTime: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+          console.log('Payment record created successfully');
         }
 
         // Revenue split: add 88% to creator's wallet
         if (creatorId && amount) {
           const creatorShare = Math.round(amount * 0.88);
+          console.log('Updating creator wallet:', { creatorId, creatorShare, amount });
           await updateWallet(creatorId, creatorShare);
+          console.log('Creator wallet updated successfully');
           // Optionally: log commission for admin
           // const commission = amount - creatorShare;
           // await updateWallet('admin', commission);
+        } else {
+          console.error('Missing creatorId or amount for wallet update', { creatorId, amount });
         }
+      } else {
+        console.log('Webhook event not processed:', { event, hasPaymentData: !!paymentData });
       }
+
       res.status(200).send('OK');
     } catch (err) {
       console.error('Webhook error:', err);
@@ -83,3 +189,4 @@ router.post(
 );
 
 export default router;
+
