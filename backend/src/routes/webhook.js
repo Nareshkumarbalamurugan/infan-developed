@@ -34,12 +34,14 @@ router.post(
         const amount = Number(paymentData.amount);
 
         if (contentId && viewerId) {
-          // Add unlock record to Firestore
+          console.log('Creating unlock:', { viewerId, contentId });
           await db.collection('unlocks').add({
             viewerId,
             contentId,
             unlockedAt: admin.firestore.FieldValue.serverTimestamp(),
           });
+        } else {
+          console.error('Missing contentId or viewerId', { contentId, viewerId });
         }
 
         // Revenue split: add 88% to creator's wallet
