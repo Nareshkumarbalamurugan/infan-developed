@@ -66,6 +66,7 @@ router.post('/order', async (req, res) => {
       viewerEmail: notes?.viewerEmail || 'test@example.com',
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
+    console.log('Saved orderMeta for order_id:', response.data.order_id, 'with contentId:', notes?.contentId || notes?.contentID || notes?.id || '');
     res.json(response.data);
   } catch (err) {
     if (err.response) {

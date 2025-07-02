@@ -115,7 +115,14 @@ router.post(
         // If contentId is still missing, try to fetch from Firestore using order_id
         if (!contentId && paymentData.order_id) {
           try {
-            const metaDoc = await db.collection('orderMeta').doc(paymentData.order_id).get();
+            console.log('Looking up orderMeta for order_id:', paymentData.order_id);
+            let metaDoc = await db.collection('orderMeta').doc(paymentData.order_id).get();
+            if (!metaDoc.exists) {
+              // Wait 500ms and try again (handle race condition)
+              console.log('orderMeta not found, waiting 500ms and retrying...');
+              await new Promise(res => setTimeout(res, 500));
+              metaDoc = await db.collection('orderMeta').doc(paymentData.order_id).get();
+            }
             if (metaDoc.exists) {
               const meta = metaDoc.data();
               contentId = meta.contentId;
