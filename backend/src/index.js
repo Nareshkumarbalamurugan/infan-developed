@@ -24,15 +24,15 @@ const __dirname = path.dirname(__filename);
 // Only Firebase
 connectFirebase();
 
-// API routes must come BEFORE static file serving
-app.use('/api/payment', paymentRoutes);
-app.use('/api/payout', payoutRoutes);
-
 // Webhook route needs raw body for signature verification
 app.use('/api/webhook', webhookRoutes);
 
-// JSON body parser for other routes
+// JSON body parser for all other routes
 app.use(bodyParser.json());
+
+// API routes (these now have req.body parsed)
+app.use('/api/payment', paymentRoutes);
+app.use('/api/payout', payoutRoutes);
 
 // Serve static files from React build (AFTER API routes)
 app.use(express.static(path.join(__dirname, '../public')));
