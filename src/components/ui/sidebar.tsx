@@ -612,7 +612,7 @@ const SidebarMenuAction = React.forwardRef<
         "peer-data-[size=lg]/menu-button:top-2.5",
         "group-data-[collapsible=icon]:hidden",
         showOnHover &&
-          "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 data-[state=open]:opacity-100 peer-data-[active=true]/menu-button:text-sidebar-accent-foreground md:opacity-0",
+        "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 data-[state=open]:opacity-100 peer-data-[active=true]/menu-button:text-sidebar-accent-foreground md:opacity-0",
         className
       )}
       {...props}
@@ -758,4 +758,28 @@ export {
   SidebarSeparator,
   SidebarTrigger,
   useSidebar,
+}
+
+export function Sidebar({ items, active, onSelect }: {
+  items: { label: string; key: string }[];
+  active: string;
+  onSelect: (key: string) => void;
+}) {
+  return (
+    <nav className="w-56 bg-white border-r min-h-screen flex flex-col py-6">
+      <div className="px-6 pb-4 text-lg font-bold text-orange-600">Admin Panel</div>
+      <ul className="flex-1 space-y-1">
+        {items.map(item => (
+          <li key={item.key}>
+            <button
+              className={`w-full text-left px-6 py-2 rounded transition font-medium ${active === item.key ? 'bg-orange-100 text-orange-700' : 'hover:bg-orange-50 text-gray-700'}`}
+              onClick={() => onSelect(item.key)}
+            >
+              {item.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
 }

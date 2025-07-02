@@ -146,4 +146,35 @@ router.post('/verify-payment', async (req, res) => {
   }
 });
 
+// List all Firebase Auth users (admin only)
+router.get('/admin/users', async (req, res) => {
+  const ADMIN_EMAIL = 'nareshkumarbalamurugan@gmail.com';
+  const requester = req.headers['x-admin-email'];
+  if (requester !== ADMIN_EMAIL) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
+  try {
+    const listAllUsers = async (nextPageToken, accum = []) => {
+      const result = await admin.auth().listUsers(1000, nextPageToken);
+      const users = accum.concat(result.users.map(u => ({
+        uid: u.uid,
+        email: u.email,
+        displayName: u.displayName,
+        photoURL: u.photoURL,
+        disabled: u.disabled,
+        metadata: u.metadata,
+        providerData: u.providerData
+      })));
+      if (result.pageToken) {
+        return listAllUsers(result.pageToken, users);
+      }
+      return users;
+    };
+    const users = await listAllUsers();
+    res.json(users);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to list users', details: err.message });
+  }
+});
+
 export default router;
