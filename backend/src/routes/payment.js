@@ -4,6 +4,7 @@ import axios from 'axios';
 import dotenv from 'dotenv';
 import { updateWallet } from '../utils/wallet.js';
 import * as admin from 'firebase-admin';
+import db from '../utils/firebase.js';
 
 dotenv.config();
 
@@ -59,8 +60,8 @@ router.post('/order', async (req, res) => {
       }
     );
     console.log('Cashfree order response:', response.data);
-    // Save order metadata for webhook lookup
-    await admin.firestore().collection('orderMeta').doc(response.data.order_id).set({
+    // Save order metadata for webhook lookup using db (not admin.firestore())
+    await db.collection('orderMeta').doc(response.data.order_id).set({
       contentId: notes?.contentId || notes?.contentID || notes?.id || '',
       creatorId,
       viewerEmail: notes?.viewerEmail || 'test@example.com',
