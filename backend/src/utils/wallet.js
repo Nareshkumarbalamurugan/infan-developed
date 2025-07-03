@@ -10,12 +10,12 @@ export async function updateWallet(creatorId, amount) {
   const ref = db.collection('wallets').doc(creatorId);
   const adminRef = db.collection('wallets').doc('admin');
   await db.runTransaction(async (t) => {
-    const doc = await t.get(ref);
+    // Read both docs first
+    const [doc, adminDoc] = await Promise.all([t.get(ref), t.get(adminRef)]);
     const prev = doc.exists ? doc.data().balance : 0;
-    t.set(ref, { balance: prev + creatorAmount }, { merge: true });
-    // Admin wallet
-    const adminDoc = await t.get(adminRef);
     const adminPrev = adminDoc.exists ? adminDoc.data().balance : 0;
+    // Then do all writes
+    t.set(ref, { balance: prev + creatorAmount }, { merge: true });
     t.set(adminRef, { balance: adminPrev + adminAmount }, { merge: true });
   });
 }
