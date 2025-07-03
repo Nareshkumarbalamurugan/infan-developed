@@ -2,6 +2,7 @@ import express from 'express';
 import axios from 'axios';
 import dotenv from 'dotenv';
 import { getWallet, deductWallet } from '../utils/wallet.js';
+import { db } from '../lib/db.js';
 
 dotenv.config();
 
