@@ -215,13 +215,8 @@ router.post(
         // After extraction, update wallet if all required info is present
         if (contentId && creatorId && viewerId) {
           const amount = Number(paymentData.amount || paymentData.order_amount || paymentData.payment_amount);
-          const creatorShare = Math.round(amount * 0.88);
-          try {
-            await updateWallet(creatorId, creatorShare);
-            console.log('Creator wallet updated successfully from webhook.');
-          } catch (walletErr) {
-            console.error('Failed to update wallet from webhook:', walletErr);
-          }
+          await updateWallet(creatorId, amount);
+          console.log('Creator wallet updated successfully from webhook.');
         } else {
           console.error('Missing contentId, creatorId, or viewerId for wallet update', { contentId, creatorId, viewerId });
         }
