@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Upload, Wallet, LogOut, Share, TrendingUp, User, Layers, CreditCard } from 'lucide-react';
+import { Upload, Wallet, LogOut, Share, TrendingUp, User, Layers, CreditCard, Menu } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 
 const SIDEBAR_TABS = [
@@ -35,6 +35,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
   const [withdrawError, setWithdrawError] = useState('');
   const [withdrawSuccess, setWithdrawSuccess] = useState('');
   const [activeTab, setActiveTab] = useState('upload');
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Drag and drop handler
   const handleDrop = (e) => {
@@ -191,11 +192,25 @@ const CreatorDashboard = ({ user, onLogout }) => {
     }
   };
 
+  // Helper for profile URL
+  const profileUrl = `infan.com/u/${typeof user.name === 'string' ? user.name.toLowerCase() : ''}`;
+  const handleCopyProfileUrl = () => {
+    navigator.clipboard.writeText(profileUrl);
+    toast({ title: 'Profile URL copied!' });
+  };
+
   return (
-    <div className="min-h-screen flex bg-[#18181b]">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#18181b]">
+      {/* Mobile Topbar */}
+      <div className="flex md:hidden items-center justify-between px-4 py-3 bg-[#232336] shadow z-20">
+        <span className="text-2xl font-extrabold text-[#6366f1] tracking-tight">INFAN</span>
+        <button onClick={() => setMobileSidebarOpen(v => !v)} className="text-white focus:outline-none">
+          <Menu className="w-7 h-7" />
+        </button>
+      </div>
       {/* Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 min-h-screen px-4 py-8 bg-white/10 backdrop-blur-xl border-r border-white/10 shadow-xl z-10">
-        <div className="flex items-center gap-2 mb-10 mt-2">
+      <aside className={`fixed md:static top-0 left-0 h-full w-64 px-4 py-8 bg-white/10 backdrop-blur-xl border-r border-white/10 shadow-xl z-30 transition-transform duration-200 md:flex flex-col ${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}>
+        <div className="flex items-center gap-2 mb-10 mt-2 md:block hidden">
           <span className="text-3xl font-extrabold text-[#6366f1] tracking-tight">INFAN</span>
         </div>
         <nav className="flex flex-col gap-2 mt-4">
@@ -203,7 +218,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
             <button
               key={tab.value}
               className={`flex items-center gap-3 px-4 py-3 rounded-xl text-lg font-medium transition-all focus:outline-none ${activeTab === tab.value ? 'bg-[#232336] text-[#6366f1] shadow-lg' : 'text-white/80'}`}
-              onClick={() => setActiveTab(tab.value)}
+              onClick={() => { setActiveTab(tab.value); setMobileSidebarOpen(false); }}
             >
               <tab.icon className="w-5 h-5" />
               {tab.label}
@@ -214,17 +229,29 @@ const CreatorDashboard = ({ user, onLogout }) => {
           <Button
             onClick={onLogout}
             variant="ghost"
-            className="w-full flex items-center gap-2 text-[#6366f1] text-lg"
+            className="w-full flex items-center gap-2 text-[#6366f1] text-lg ml-2"
           >
             <LogOut className="w-5 h-5" /> Logout
           </Button>
         </div>
       </aside>
+      {/* Overlay for mobile sidebar */}
+      {mobileSidebarOpen && <div className="fixed inset-0 bg-black/40 z-20 md:hidden" onClick={() => setMobileSidebarOpen(false)} />}
       {/* Main Content */}
-      <main className="flex-1 flex flex-col items-center px-2 md:px-8 py-8">
+      <main className="flex-1 flex flex-col items-center px-2 md:px-8 py-8 w-full">
         <div className="w-full max-w-5xl">
+          {/* Profile URL at top */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 px-2">
+            <div className="flex items-center gap-2">
+              <span className="text-white font-bold text-base md:text-lg">Your Profile URL:</span>
+              <span className="text-[#6366f1] font-bold text-base md:text-lg break-all">{profileUrl}</span>
+            </div>
+            <Button className="bg-[#6366f1] text-white font-bold rounded-xl shadow transition disabled:opacity-60 px-4 py-2 text-sm" onClick={handleCopyProfileUrl}>
+              <Share className="w-4 h-4 mr-1" /> Copy
+            </Button>
+          </div>
           {/* Glassy header cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-10">
             <Card className="bg-[#232336] shadow-xl border-0">
               <CardContent className="p-6 flex items-center justify-between">
                 <div>
@@ -256,7 +283,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
             </Card>
           </div>
           {/* Tab content area with glassmorphism */}
-          <div className="w-full bg-[#232336] shadow-xl rounded-3xl p-6 md:p-10 min-h-[500px] border border-[#232336]">
+          <div className="w-full bg-[#232336] shadow-xl rounded-3xl p-4 sm:p-6 md:p-10 min-h-[500px] border border-[#232336]">
             {/* Upload Tab */}
             {activeTab === 'upload' && (
               <div>
