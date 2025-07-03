@@ -52,7 +52,7 @@ router.post('/submit-upi', async (req, res) => {
     const result = await addBeneficiary({ name, email, upi, phone, id });
     res.json(result);
   } catch (err) {
-    console.error('Payout contact error:', err.response?.data || err);
+    console.error('Payout contact error:', err, err.stack);
     res.status(500).json({ error: 'Beneficiary creation failed' });
   }
 });
@@ -80,8 +80,8 @@ router.post('/withdraw', async (req, res) => {
     );
     res.json({ status: payoutRes.data.status, referenceId: payoutRes.data.data.referenceId });
   } catch (err) {
-    console.error('Payout error:', err.response?.data || err);
-    res.status(500).json({ error: 'Payout failed' });
+    console.error('Payout error:', err, err.stack);
+    res.status(500).json({ error: err.message });
   }
 });
 
