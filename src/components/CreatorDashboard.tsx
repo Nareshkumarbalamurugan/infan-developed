@@ -5,11 +5,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Upload, Wallet, LogOut, Share, TrendingUp } from 'lucide-react';
+import { Upload, Wallet, LogOut, Share, TrendingUp, User, Layers, CreditCard } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 
+const SIDEBAR_TABS = [
+  { value: 'upload', label: 'Upload', icon: Upload },
+  { value: 'content', label: 'Content', icon: Layers },
+  { value: 'wallet', label: 'Wallet', icon: CreditCard },
+  { value: 'profile', label: 'Profile', icon: User },
+];
 
 const CreatorDashboard = ({ user, onLogout }) => {
+  const { toast } = useToast();
   const [walletBalance, setWalletBalance] = useState(0);
   const [uploadData, setUploadData] = useState({
     title: '',
@@ -27,6 +34,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
   const [withdrawLoading, setWithdrawLoading] = useState(false);
   const [withdrawError, setWithdrawError] = useState('');
   const [withdrawSuccess, setWithdrawSuccess] = useState('');
+  const [activeTab, setActiveTab] = useState('upload');
 
   // Drag and drop handler
   const handleDrop = (e) => {
@@ -184,105 +192,92 @@ const CreatorDashboard = ({ user, onLogout }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 to-white">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b border-orange-100">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center space-x-4">
-            <h1 className="text-2xl font-bold text-orange-500">INFAN</h1>
-            <span className="text-sm text-gray-500">Creator Dashboard</span>
-          </div>
-          <div className="flex items-center space-x-4">
-            <span className="text-sm text-gray-600">Welcome, {user.name}</span>
-            <Button
-              onClick={onLogout}
-              variant="outline"
-              size="sm"
-              className="border-orange-200 text-orange-600 hover:bg-orange-50"
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Logout
-            </Button>
-          </div>
+    <div className="min-h-screen flex bg-[#18181b]">
+      {/* Sidebar */}
+      <aside className="hidden md:flex flex-col w-64 min-h-screen px-4 py-8 bg-white/10 backdrop-blur-xl border-r border-white/10 shadow-xl z-10">
+        <div className="flex items-center gap-2 mb-10 mt-2">
+          <span className="text-3xl font-extrabold text-[#6366f1] tracking-tight">INFAN</span>
         </div>
-      </header>
-
-      <div className="container mx-auto px-4 py-8">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <Card className="bg-gradient-to-r from-orange-500 to-orange-400 text-white">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
+        <nav className="flex flex-col gap-2 mt-4">
+          {SIDEBAR_TABS.map(tab => (
+            <button
+              key={tab.value}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-lg font-medium transition-all focus:outline-none ${activeTab === tab.value ? 'bg-[#232336] text-[#6366f1] shadow-lg' : 'text-white/80'}`}
+              onClick={() => setActiveTab(tab.value)}
+            >
+              <tab.icon className="w-5 h-5" />
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+        <div className="mt-auto mb-2">
+          <Button
+            onClick={onLogout}
+            variant="ghost"
+            className="w-full flex items-center gap-2 text-[#6366f1] text-lg"
+          >
+            <LogOut className="w-5 h-5" /> Logout
+          </Button>
+        </div>
+      </aside>
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col items-center px-2 md:px-8 py-8">
+        <div className="w-full max-w-5xl">
+          {/* Glassy header cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <Card className="bg-[#232336] shadow-xl border-0">
+              <CardContent className="p-6 flex items-center justify-between">
                 <div>
-                  <p className="text-orange-100">Wallet Balance</p>
-                  <p className="text-3xl font-bold">₹{walletBalance}</p>
+                  <p className="text-white/70 font-medium">Wallet Balance ₹</p>
+                  <p className="text-4xl font-extrabold text-[#6366f1] mt-1">{walletBalance}</p>
                 </div>
-                <Wallet className="w-8 h-8 text-orange-200" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
+                <Wallet className="w-10 h-10 text-[#6366f1]" />
+              </CardContent>
+            </Card>
+            <Card className="bg-[#232336] shadow-xl border-0">
+              <CardContent className="p-6 flex items-center justify-between">
                 <div>
-                  <p className="text-gray-600">Total Content</p>
-                  <p className="text-3xl font-bold text-orange-600">{contents.length}</p>
+                  <p className="text-white/70 font-medium">Total Content</p>
+                  <p className="text-4xl font-extrabold text-[#6366f1] mt-1">{contents.length}</p>
                 </div>
-                <Upload className="w-8 h-8 text-orange-500" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
+                <Layers className="w-10 h-10 text-[#6366f1]" />
+              </CardContent>
+            </Card>
+            <Card className="bg-[#232336] shadow-xl border-0">
+              <CardContent className="p-6 flex items-center justify-between">
                 <div>
-                  <p className="text-gray-600">Total Earnings</p>
-                  <p className="text-3xl font-bold text-orange-600">
+                  <p className="text-white/70 font-medium">Total Earnings</p>
+                  <p className="text-4xl font-extrabold text-[#6366f1] mt-1">
                     ₹{contents.reduce((sum, content) => sum + (typeof content.earnings === 'number' ? content.earnings : 0), 0)}
                   </p>
                 </div>
-                <TrendingUp className="w-8 h-8 text-orange-500" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Tabs defaultValue="upload" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="upload">Upload Content</TabsTrigger>
-            <TabsTrigger value="content">My Content</TabsTrigger>
-            <TabsTrigger value="wallet">Wallet</TabsTrigger>
-            <TabsTrigger value="profile">Profile</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="upload" className="mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Upload className="w-5 h-5" />
-                  Upload New Content
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+                <TrendingUp className="w-10 h-10 text-[#6366f1]" />
+              </CardContent>
+            </Card>
+          </div>
+          {/* Tab content area with glassmorphism */}
+          <div className="w-full bg-[#232336] shadow-xl rounded-3xl p-6 md:p-10 min-h-[500px] border border-[#232336]">
+            {/* Upload Tab */}
+            {activeTab === 'upload' && (
+              <div>
+                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2 text-[#6366f1]"><Upload className="w-6 h-6" /> Upload New Content</h2>
                 <form onSubmit={handleUpload} className="space-y-6">
                   <div className="grid gap-6">
                     <div className="border-b pb-6">
-                      <Label className="text-base font-semibold mb-1" htmlFor="title">Content Title</Label>
+                      <Label className="text-base font-bold mb-1 text-white/80" htmlFor="title">Content Title</Label>
                       <Input
                         id="title"
-                        className="input-orange text-lg placeholder-gray-400"
+                        className="bg-[#2d2d3a] border border-[#232336] text-white font-semibold placeholder-white/30 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl transition"
                         value={uploadData.title}
                         onChange={e => setUploadData(prev => ({ ...prev, title: e.target.value }))}
                         placeholder="Enter content title"
                       />
                     </div>
                     <div className="border-b pb-6">
-                      <Label className="text-base font-semibold mb-1" htmlFor="description">Description</Label>
+                      <Label className="text-base font-bold mb-1 text-white/80" htmlFor="description">Description</Label>
                       <Textarea
                         id="description"
-                        className="input-orange text-lg placeholder-gray-400 min-h-[80px]"
+                        className="bg-[#2d2d3a] border border-[#232336] text-white font-semibold placeholder-white/30 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl transition min-h-[80px]"
                         value={uploadData.description}
                         onChange={e => setUploadData(prev => ({ ...prev, description: e.target.value }))}
                         placeholder="Describe your content"
@@ -290,14 +285,14 @@ const CreatorDashboard = ({ user, onLogout }) => {
                       />
                     </div>
                     <div className="border-b pb-6">
-                      <Label className="text-base font-semibold mb-1" htmlFor="price">Price</Label>
+                      <Label className="text-base font-bold mb-1 text-white/80" htmlFor="price">Price ₹</Label>
                       <div className="relative">
-                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#FF6A00] text-lg font-bold">₹</span>
+                        <span className="text-[#6366f1] font-bold absolute left-4 top-1/2 -translate-y-1/2"></span>
                         <Input
                           id="price"
                           type="number"
                           min="1"
-                          className="input-orange text-lg pl-10 placeholder-gray-400"
+                          className="bg-[#2d2d3a] border border-[#232336] text-white font-semibold placeholder-white/30 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl transition"
                           value={uploadData.price}
                           onChange={e => setUploadData(prev => ({ ...prev, price: e.target.value }))}
                           placeholder="Set a price"
@@ -305,7 +300,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
                       </div>
                     </div>
                     <div className="border-b pb-6">
-                      <Label className="text-base font-semibold mb-1">Media File</Label>
+                      <Label className="text-base font-bold mb-1 text-white/80">Media File</Label>
                       <div
                         className="input-orange flex flex-col items-center justify-center border-dashed border-2 border-[#FF7A1A] py-8 cursor-pointer hover:bg-orange-50 transition"
                         onDrop={e => {
@@ -354,145 +349,151 @@ const CreatorDashboard = ({ user, onLogout }) => {
                       </div>
                     </div>
                   </div>
-                  <Button type="submit" className="btn-orange w-full flex items-center justify-center gap-2 text-lg" disabled={uploading}>
-                    <span role="img" aria-label="Upload">📤</span>
+                  <Button type="submit" className="bg-[#6366f1] text-white font-bold rounded-xl shadow transition disabled:opacity-60 w-full flex items-center justify-center gap-2 text-lg" disabled={uploading}>
                     {uploading ? "Uploading..." : "Upload Content"}
                   </Button>
                   {uploadSuccess && <div className="text-green-600 text-center font-medium mt-2">Upload successful!</div>}
                   {uploadError && <div className="text-red-500 text-center font-medium mt-2">{uploadError}</div>}
                 </form>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="content" className="mt-6">
-            <div className="space-y-4">
-              {contents.length === 0 ? (
-                <div className="text-center text-gray-500 py-8">
-                  No content found for <b>{user.email}</b>.<br />
-                  Check Firestore for a matching document in <code>contents</code>.<br />
-                  <span className="text-xs">(If you just uploaded, try refreshing or check browser console for errors.)</span>
-                </div>
-              ) : (
-                contents.map((content) => (
-                  <Card key={content.id}>
-                    <CardContent className="p-6">
-                      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-lg">{content.title}</h3>
-                          <p className="text-gray-600 mt-1">{content.description}</p>
-                          <div className="flex gap-4 mt-3 text-sm text-gray-500">
-                            <span>Price: ₹{content.price}</span>
-                            <span>Unlocks: {content.unlocks}</span>
-                            <span>Earnings: ₹{content.earnings}</span>
-                          </div>
-                        </div>
-                        {content.mediaUrl && (
-                          content.mediaUrl.match(/\.(mp4|webm|ogg)(\?.*)?$/i) ? (
-                            <video
-                              src={content.mediaUrl}
-                              controls
-                              className="w-32 h-32 object-cover rounded border border-orange-200"
-                            />
-                          ) : (
-                            <img
-                              src={content.mediaUrl}
-                              alt={content.title}
-                              className="w-32 h-32 object-cover rounded border border-orange-200"
-                            />
-                          )
-                        )}
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline">
-                            <Share className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))
-              )}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="wallet" className="mt-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Wallet Balance</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-center">
-                    <p className="text-4xl font-bold text-orange-600 mb-4">₹{walletBalance}</p>
-                    <Button
-                      onClick={handleWithdraw}
-                      className="w-full bg-orange-500 hover:bg-orange-600"
-                      disabled={walletBalance <= 0}
-                    >
-                      Withdraw to UPI
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Shareable Profile Link</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="p-3 bg-gray-50 rounded border">
-                      <p className="text-sm text-gray-600">infan.com/u/{typeof user.name === 'string' ? user.name.toLowerCase() : ''}</p>
+              </div>
+            )}
+            {/* Content Tab */}
+            {activeTab === 'content' && (
+              <div>
+                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2 text-[#6366f1]"><Layers className="w-6 h-6" /> My Content</h2>
+                <div className="space-y-4">
+                  {contents.length === 0 ? (
+                    <div className="text-center text-gray-500 py-8">
+                      No content found for <b>{user.email}</b>.<br />
+                      Check Firestore for a matching document in <code>contents</code>.<br />
+                      <span className="text-xs">(If you just uploaded, try refreshing or check browser console for errors.)</span>
                     </div>
-                    <Button variant="outline" className="w-full">
-                      <Share className="w-4 h-4 mr-2" />
-                      Share Profile
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-            {/* Withdraw Modal */}
-            {withdrawModal && (
-              <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-                <div className="bg-white rounded shadow-lg p-6 min-w-[300px] max-w-[90vw]">
-                  <h3 className="text-lg font-bold mb-2">Withdraw to UPI</h3>
-                  <Input
-                    placeholder="Enter your UPI ID"
-                    value={withdrawUPI}
-                    onChange={e => setWithdrawUPI(e.target.value)}
-                    className="mb-2"
-                  />
-                  {withdrawError && <div className="text-red-600 mb-2">{withdrawError}</div>}
-                  {withdrawSuccess && <div className="text-green-600 mb-2">{withdrawSuccess}</div>}
-                  <div className="flex gap-2 justify-end">
-                    <Button variant="outline" onClick={() => setWithdrawModal(false)}>Cancel</Button>
-                    <Button onClick={submitWithdraw} disabled={withdrawLoading}>{withdrawLoading ? 'Processing...' : 'Submit'}</Button>
-                  </div>
+                  ) : (
+                    contents.map((content) => (
+                      <Card key={content.id} className="bg-[#232336] text-white shadow-xl border-0">
+                        <CardContent className="p-6">
+                          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                            <div className="flex-1">
+                              <h3 className="font-semibold text-lg">{content.title}</h3>
+                              <p className="text-white mt-1">{content.description}</p>
+                              <div className="flex gap-4 mt-3 text-sm text-white">
+                                <span>Price: ₹{content.price}</span>
+                                <span>Unlocks: {content.unlocks}</span>
+                                <span>Earnings: ₹{content.earnings}</span>
+                              </div>
+                            </div>
+                            {content.mediaUrl && (
+                              content.mediaUrl.match(/\.(mp4|webm|ogg)(\?.*)?$/i) ? (
+                                <video
+                                  src={content.mediaUrl}
+                                  controls
+                                  className="w-32 h-32 object-cover rounded border border-orange-200"
+                                />
+                              ) : (
+                                <img
+                                  src={content.mediaUrl}
+                                  alt={content.title}
+                                  className="w-32 h-32 object-cover rounded border border-orange-200"
+                                />
+                              )
+                            )}
+                            <div className="flex gap-2">
+                              <Button size="sm" className="bg-[#6366f1] text-white font-bold rounded-xl shadow transition disabled:opacity-60">
+                                <Share className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))
+                  )}
                 </div>
               </div>
             )}
-          </TabsContent>
+            {/* Wallet Tab */}
+            {activeTab === 'wallet' && (
+              <div>
+                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2 text-[#6366f1]"><CreditCard className="w-6 h-6" /> Wallet</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <Card className="bg-[#232336] text-white shadow-xl border-0">
+                    <CardHeader>
+                      <CardTitle>Wallet Balance</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-center">
+                        <p className="text-4xl font-bold text-orange-600 mb-4">₹{walletBalance}</p>
+                        <Button
+                          onClick={handleWithdraw}
+                          className="bg-[#6366f1] text-white font-bold rounded-xl shadow transition disabled:opacity-60 w-full"
+                          disabled={walletBalance <= 0}
+                        >
+                          Withdraw to UPI
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
 
-          <TabsContent value="profile" className="mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Profile Settings</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <EditableProfile user={user} hideUpi />
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-        </Tabs>
-      </div>
+                  <Card className="bg-[#232336] text-white shadow-xl border-0">
+                    <CardHeader>
+                      <CardTitle>Shareable Profile Link</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div className="p-3 bg-gray-50 rounded border">
+                          <p className="text-sm text-gray-600">infan.com/u/{typeof user.name === 'string' ? user.name.toLowerCase() : ''}</p>
+                        </div>
+                        <Button className="bg-[#6366f1] text-white font-bold rounded-xl shadow transition disabled:opacity-60 w-full">
+                          <Share className="w-4 h-4 mr-2" />
+                          Share Profile
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+                {/* Withdraw Modal */}
+                {withdrawModal && (
+                  <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
+                    <div className="bg-[#232336] rounded shadow-lg p-6 min-w-[300px] max-w-[90vw]">
+                      <h3 className="text-lg font-bold mb-2">Withdraw to UPI</h3>
+                      <Input
+                        placeholder="Enter your UPI ID"
+                        value={withdrawUPI}
+                        onChange={e => setWithdrawUPI(e.target.value)}
+                        className="mb-2"
+                      />
+                      {withdrawError && <div className="text-red-600 mb-2">{withdrawError}</div>}
+                      {withdrawSuccess && <div className="text-green-600 mb-2">{withdrawSuccess}</div>}
+                      <div className="flex gap-2 justify-end">
+                        <Button variant="outline" onClick={() => setWithdrawModal(false)}>Cancel</Button>
+                        <Button onClick={submitWithdraw} disabled={withdrawLoading} className="bg-[#6366f1] text-white font-bold rounded-xl shadow transition disabled:opacity-60">
+                          {withdrawLoading ? 'Processing...' : 'Submit'}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+            {/* Profile Tab */}
+            {activeTab === 'profile' && (
+              <div>
+                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2 text-[#6366f1]"><User className="w-6 h-6" /> Profile Settings</h2>
+                <Card className="bg-[#232336] text-white shadow-xl border-0">
+                  <CardHeader>
+                    <CardTitle>Profile Settings</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <EditableProfile user={user} hideUpi />
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
     </div>
   );
 };
-
-
-
 
 function EditableProfile({ user, hideUpi }) {
   const [profile, setProfile] = useState({ name: user.name || '', email: user.email });
@@ -548,16 +549,15 @@ function EditableProfile({ user, hideUpi }) {
     <form onSubmit={handleSave} className="space-y-8 card max-w-lg mx-auto mt-8">
       <div className="grid gap-6">
         <div className="border-b pb-6">
-          <Label className="text-base font-semibold mb-1">Name</Label>
-          <Input className="input-orange text-lg placeholder-gray-400" value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))} placeholder="Enter your name" />
+          <Label className="text-base font-bold mb-1 text-white/80">Name</Label>
+          <Input className="bg-[#2d2d3a] border border-[#232336] text-white font-semibold placeholder-white/30 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl transition" value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))} placeholder="Enter your name" />
         </div>
         <div className="border-b pb-6">
-          <Label className="text-base font-semibold mb-1">Email</Label>
-          <Input className="input-orange text-lg placeholder-gray-400" value={profile.email} readOnly placeholder="Your email" />
+          <Label className="text-base font-bold mb-1 text-white/80">Email</Label>
+          <Input className="bg-[#2d2d3a] border border-[#232336] text-white font-semibold placeholder-white/30 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl transition" value={profile.email} readOnly placeholder="Your email" />
         </div>
       </div>
-      <Button type="submit" className="btn-orange w-full flex items-center justify-center gap-2 text-lg" disabled={saving}>
-        <span role="img" aria-label="Save">💾</span>
+      <Button type="submit" className="bg-[#6366f1] text-white font-bold rounded-xl shadow transition disabled:opacity-60 w-full flex items-center justify-center gap-2 text-lg" disabled={saving}>
         {saving ? "Saving..." : "Save Profile"}
       </Button>
     </form>
