@@ -77,6 +77,8 @@ router.post(
         // Try to get order_meta from paymentData or req.body.data.order_meta
         const orderMeta = paymentData.order_meta || webhookData.data?.order_meta || {};
         let contentId = null;
+        let creatorId = null;
+        let viewerId = null;
 
         // Try to get contentId from return_url
         if (orderMeta.return_url) {
@@ -111,9 +113,17 @@ router.post(
           contentId = orderData.contentId;
           console.log('Extracted contentId from order_note:', contentId);
         }
+        if (!creatorId && orderData.creatorId) {
+          creatorId = orderData.creatorId;
+          console.log('Extracted creatorId from order_note:', creatorId);
+        }
+        if (!viewerId && orderData.viewerEmail) {
+          viewerId = orderData.viewerEmail;
+          console.log('Extracted viewerEmail from order_note:', viewerId);
+        }
 
-        // If contentId is still missing, try to fetch from Firestore using order_id
-        if (!contentId && paymentData.order_id) {
+        // If contentId or creatorId is still missing, fetch from Firestore using order_id
+        if ((!contentId || !creatorId || !viewerId) && paymentData.order_id) {
           try {
             console.log('Looking up orderMeta for order_id:', paymentData.order_id);
             let metaDoc = await db.collection('orderMeta').doc(paymentData.order_id).get();
@@ -125,9 +135,9 @@ router.post(
             }
             if (metaDoc.exists) {
               const meta = metaDoc.data();
-              contentId = meta.contentId;
-              creatorId = meta.creatorId;
-              viewerId = meta.viewerEmail;
+              if (!contentId && meta.contentId) contentId = meta.contentId;
+              if (!creatorId && meta.creatorId) creatorId = meta.creatorId;
+              if (!viewerId && meta.viewerEmail) viewerId = meta.viewerEmail;
               console.log('Fetched order meta from Firestore:', meta);
             } else {
               console.log('No orderMeta found for order_id:', paymentData.order_id);
@@ -137,13 +147,11 @@ router.post(
           }
         }
 
-        // Use customer_email as viewerId
-        // Try to get customer_details from paymentData or req.body.data.customer_details
+        // Use customer_email as viewerId if still missing
         const customerDetails = paymentData.customer_details || webhookData.data?.customer_details || {};
-        const viewerId = customerDetails.customer_email || orderData.viewerEmail || customerDetails.customer_id;
+        if (!viewerId) viewerId = customerDetails.customer_email || customerDetails.customer_id;
+        if (!creatorId) creatorId = customerDetails.customer_id;
 
-        // Get creatorId from order_note JSON (this is the actual creator email)
-        const creatorId = orderData.creatorId || customerDetails.customer_id || notes?.creatorId || notes?.creatorID || notes?.creator || null;
         const amount = Number(paymentData.amount || paymentData.order_amount || paymentData.payment_amount);
 
         console.log('Processing payment:', {
@@ -157,7 +165,7 @@ router.post(
           orderMeta
         });
 
-        if (contentId && viewerId) {
+        if (contentId && viewerId && creatorId) {
           console.log('Creating unlock:', { viewerId, contentId });
           await db.collection('unlocks').add({
             viewerId,
@@ -184,10 +192,10 @@ router.post(
             console.log('Payment record created successfully for viewer:', viewerId, 'and content:', contentId);
           }
         } else {
-          console.error('Missing contentId or viewerId', { contentId, viewerId });
+          console.error('Missing contentId, creatorId, or viewerId', { contentId, creatorId, viewerId });
           // Log the full webhook data for debugging
           console.log('Full webhook data for debugging:', JSON.stringify(webhookData, null, 2));
-          return res.status(400).send('Missing contentId or viewerId');
+          return res.status(400).send('Missing contentId, creatorId, or viewerId');
         }
 
         // Revenue split: add 88% to creator's wallet
@@ -201,9 +209,6 @@ router.post(
             console.error('Failed to update wallet:', walletErr);
             return res.status(500).send('Failed to update wallet: ' + walletErr.message);
           }
-          // Optionally: log commission for admin
-          // const commission = amount - creatorShare;
-          // await updateWallet('admin', commission);
         } else {
           console.error('Missing creatorId or amount for wallet update', { creatorId, amount });
         }
