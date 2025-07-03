@@ -79,7 +79,7 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
             {isLogin ? 'Creator Login' : 'Join as Creator'}
           </DialogTitle>
         </DialogHeader>
-        <Card className="bg-[#232336] text-white border-0 shadow-xl">
+        <Card className="bg-[#232336] text-white border border-white/20 rounded-2xl shadow-xl mt-4">
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4 mt-4">
               {!isLogin && (
