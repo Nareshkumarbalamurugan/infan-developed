@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import LoginModal from "@/components/LoginModal";
 import CreatorDashboard from "@/components/CreatorDashboard";
 import { getDoc, doc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
+import { CheckCircle, UploadCloud, Lock, Zap, Shield, Star, TrendingUp, Users, HelpCircle } from 'lucide-react';
 
 const Index = () => {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -35,6 +37,23 @@ const Index = () => {
     return <CreatorDashboard user={currentUser} onLogout={handleLogout} />;
   }
 
+  // Replace testimonials and static text with interactive/animated hero
+  const highlights = [
+    'Instant payouts for creators',
+    'Unlock exclusive content',
+    'Grow your fanbase',
+    'Secure payments',
+    'No monthly fees',
+    'Share your passion, earn instantly',
+  ];
+  const [highlightIndex, setHighlightIndex] = useState(0);
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setHighlightIndex(i => (i + 1) % highlights.length);
+    }, 2200);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#18181b] text-white flex flex-col">
       {/* Header */}
@@ -53,81 +72,121 @@ const Index = () => {
       </header>
 
       {/* Hero Section */}
-      <section className="py-14 px-4">
-        <div className="container mx-auto text-center">
-          <div className="bg-[#232336] text-white rounded-3xl p-8 md:p-12 mb-8 shadow-xl">
-            <h2 className="text-3xl md:text-5xl font-extrabold mb-2">Create your account<br />and start earning now</h2>
-            <div className="text-lg md:text-2xl font-semibold mb-2 text-[#6366f1]">For Creators Only</div>
-            <div className="text-base md:text-xl font-medium mb-6 text-white/80">Monetize your exclusive content. Grow your fanbase. Get paid instantly.</div>
-            <Button
-              onClick={() => setIsLoginOpen(true)}
-              className="bg-[#6366f1] text-white font-bold rounded-xl px-8 py-3 text-lg"
-            >
-              Join Now
-            </Button>
-          </div>
+      <section className="w-full flex flex-col items-center justify-center py-16 px-4 bg-gradient-to-br from-[#232336] to-[#18181b]">
+        <h1 className="text-5xl md:text-7xl font-extrabold text-[#6366f1] mb-6 text-center drop-shadow">INFAN</h1>
+        <h2 className="text-2xl md:text-3xl font-bold text-white mb-4 text-center">The platform for creators & fans</h2>
+        <div className="text-lg md:text-xl text-white/80 mb-8 text-center max-w-2xl">
+          <span>Monetize your exclusive content, connect with your audience, and get paid instantly.</span>
+          <br />
+          <span className="inline-block mt-4 text-[#6366f1] font-semibold transition-all duration-500 animate-pulse">{highlights[highlightIndex]}</span>
+        </div>
+        <div className="flex flex-col md:flex-row gap-4 justify-center">
+          <Button className="bg-[#6366f1] hover:bg-[#4f46e5] text-white font-bold rounded-xl px-8 py-4 text-lg shadow-lg transition">Join as Creator</Button>
+          <Button variant="outline" className="border-[#6366f1] text-[#6366f1] hover:bg-[#232336]/20 font-bold rounded-xl px-8 py-4 text-lg shadow-lg transition">Explore as Fan</Button>
+        </div>
+      </section>
 
-          {/* Testimonials / Feature Highlights */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-            <Card className="bg-[#232336] text-white border-0 shadow-xl">
-              <CardContent className="p-6 flex flex-col items-center text-center">
-                <div className="font-semibold text-lg mb-1 text-[#6366f1]">“INFAN made it so easy to earn from my videos!”</div>
-                <div className="text-white/70 text-sm">- Priya, Fitness Creator</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-[#232336] text-white border-0 shadow-xl">
-              <CardContent className="p-6 flex flex-col items-center text-center">
-                <div className="font-semibold text-lg mb-1 text-[#6366f1]">Instant payouts, premium support, and a growing audience!</div>
-                <div className="text-white/70 text-sm">- Raj, Musician</div>
-              </CardContent>
-            </Card>
+      {/* After the hero section, add more homepage content */}
+      <section className="w-full max-w-5xl mx-auto py-12 px-4">
+        <h3 className="text-2xl md:text-3xl font-bold text-center text-[#6366f1] mb-8">How INFAN Works</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+          <div className="bg-[#232336] rounded-2xl p-6 text-white shadow-xl flex flex-col items-center transition-transform hover:scale-105">
+            <CheckCircle className="w-12 h-12 mb-2 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+            <div className="font-bold text-lg mb-1">1. Sign Up</div>
+            <div className="text-white/80 text-center">Create your free account as a creator or fan. No monthly fees, no hassle.</div>
           </div>
-
-          {/* Featured Creators Preview */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[{
-              name: "PriyaFit",
-              desc: "Exclusive fitness routines & diet plans",
-              price: 299,
-              img: "https://randomuser.me/api/portraits/women/44.jpg"
-            }, {
-              name: "RajBeats",
-              desc: "Behind-the-scenes music & tutorials",
-              price: 199,
-              img: "https://randomuser.me/api/portraits/men/32.jpg"
-            }, {
-              name: "ArtBySara",
-              desc: "Premium art timelapses & downloads",
-              price: 249,
-              img: "https://randomuser.me/api/portraits/women/68.jpg"
-            }].map((c, i) => (
-              <Card key={c.name} className="relative overflow-hidden bg-[#232336] text-white shadow-xl border-0 group">
-                <div className="aspect-square bg-[#232336] relative flex items-center justify-center">
-                  <img src={c.img} alt={c.name} className="w-24 h-24 object-cover rounded-full border-4 border-[#6366f1]/30 shadow-lg" />
-                  {/* Blur+lock overlay */}
-                  <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center rounded-2xl">
-                    <svg className="w-10 h-10 text-[#6366f1] mb-2" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16 12V8a4 4 0 10-8 0v4M5 12h14a2 2 0 012 2v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4a2 2 0 012-2z" /></svg>
-                    <span className="text-white font-semibold text-base bg-black/50 px-2 py-1 rounded shadow">Locked Preview</span>
-                  </div>
-                </div>
-                <CardContent className="p-4">
-                  <h3 className="font-bold text-lg mb-1">{c.name}</h3>
-                  <div className="text-white/80 text-sm mb-2">{c.desc}</div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-[#6366f1] font-bold text-lg">₹{c.price}</span>
-                    <Button
-                      size="sm"
-                      className="bg-[#6366f1] text-white font-bold rounded-xl px-4 py-2"
-                      onClick={() => setIsLoginOpen(true)}
-                    >
-                      Unlock
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+          <div className="bg-[#232336] rounded-2xl p-6 text-white shadow-xl flex flex-col items-center transition-transform hover:scale-105">
+            <UploadCloud className="w-12 h-12 mb-2 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+            <div className="font-bold text-lg mb-1">2. Upload & Share</div>
+            <div className="text-white/80 text-center">Creators upload exclusive content and share their profile link with fans.</div>
+          </div>
+          <div className="bg-[#232336] rounded-2xl p-6 text-white shadow-xl flex flex-col items-center transition-transform hover:scale-105">
+            <Lock className="w-12 h-12 mb-2 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+            <div className="font-bold text-lg mb-1">3. Unlock & Earn</div>
+            <div className="text-white/80 text-center">Fans unlock content instantly. Creators get paid directly to their wallet.</div>
           </div>
         </div>
+        <h3 className="text-2xl md:text-3xl font-bold text-center text-[#6366f1] mb-8">Why Choose INFAN?</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
+          <div className="bg-[#232336] rounded-2xl p-6 text-white shadow-xl flex flex-col items-center transition-transform hover:scale-105">
+            <Zap className="w-10 h-10 mb-2 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+            <div className="font-bold text-lg mb-1">Instant Payouts</div>
+            <div className="text-white/80 text-center">Withdraw your earnings anytime, no waiting period.</div>
+          </div>
+          <div className="bg-[#232336] rounded-2xl p-6 text-white shadow-xl flex flex-col items-center transition-transform hover:scale-105">
+            <Shield className="w-10 h-10 mb-2 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+            <div className="font-bold text-lg mb-1">Secure Payments</div>
+            <div className="text-white/80 text-center">All transactions are encrypted and protected.</div>
+          </div>
+          <div className="bg-[#232336] rounded-2xl p-6 text-white shadow-xl flex flex-col items-center transition-transform hover:scale-105">
+            <Star className="w-10 h-10 mb-2 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+            <div className="font-bold text-lg mb-1">No Monthly Fees</div>
+            <div className="text-white/80 text-center">Keep more of what you earn. Only a small platform fee per unlock.</div>
+          </div>
+          <div className="bg-[#232336] rounded-2xl p-6 text-white shadow-xl flex flex-col items-center transition-transform hover:scale-105">
+            <TrendingUp className="w-10 h-10 mb-2 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+            <div className="font-bold text-lg mb-1">Grow Your Audience</div>
+            <div className="text-white/80 text-center">Share your profile link anywhere and reach more fans.</div>
+          </div>
+          <div className="bg-[#232336] rounded-2xl p-6 text-white shadow-xl flex flex-col items-center transition-transform hover:scale-105">
+            <Users className="w-10 h-10 mb-2 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+            <div className="font-bold text-lg mb-1">Premium Support</div>
+            <div className="text-white/80 text-center">Get help fast from our dedicated support team.</div>
+          </div>
+          <div className="bg-[#232336] rounded-2xl p-6 text-white shadow-xl flex flex-col items-center transition-transform hover:scale-105">
+            <CheckCircle className="w-10 h-10 mb-2 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+            <div className="font-bold text-lg mb-1">Easy to Use</div>
+            <div className="text-white/80 text-center">Simple, modern interface for creators and fans alike.</div>
+          </div>
+        </div>
+        <h3 className="text-2xl md:text-3xl font-bold text-center text-[#6366f1] mb-8">Frequently Asked Questions</h3>
+        <Accordion type="single" collapsible className="max-w-2xl mx-auto">
+          <AccordionItem value="q1">
+            <AccordionTrigger className="transition-all duration-300 hover:bg-[#6366f1]/10 focus:bg-[#6366f1]/20 rounded-lg px-4 py-3 text-lg font-semibold flex items-center gap-2 no-underline hover:no-underline focus:no-underline">
+              <HelpCircle className="w-5 h-5 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+              How do I join as a creator?
+            </AccordionTrigger>
+            <AccordionContent className="transition-all duration-500 ease-in-out">
+              Click "Join as Creator" and follow the signup steps. You can start uploading content right away!
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="q2">
+            <AccordionTrigger className="transition-all duration-300 hover:bg-[#6366f1]/10 focus:bg-[#6366f1]/20 rounded-lg px-4 py-3 text-lg font-semibold flex items-center gap-2 no-underline hover:no-underline focus:no-underline">
+              <HelpCircle className="w-5 h-5 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+              How do fans unlock content?
+            </AccordionTrigger>
+            <AccordionContent className="transition-all duration-500 ease-in-out">
+              Fans can unlock content instantly using secure online payments. No account needed to browse creator profiles.
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="q3">
+            <AccordionTrigger className="transition-all duration-300 hover:bg-[#6366f1]/10 focus:bg-[#6366f1]/20 rounded-lg px-4 py-3 text-lg font-semibold flex items-center gap-2 no-underline hover:no-underline focus:no-underline">
+              <HelpCircle className="w-5 h-5 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+              How fast are payouts?
+            </AccordionTrigger>
+            <AccordionContent className="transition-all duration-500 ease-in-out">
+              Payouts are processed instantly to your wallet. Withdraw anytime to your UPI or bank account.
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="q4">
+            <AccordionTrigger className="transition-all duration-300 hover:bg-[#6366f1]/10 focus:bg-[#6366f1]/20 rounded-lg px-4 py-3 text-lg font-semibold flex items-center gap-2 no-underline hover:no-underline focus:no-underline">
+              <HelpCircle className="w-5 h-5 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+              Is there a monthly fee?
+            </AccordionTrigger>
+            <AccordionContent className="transition-all duration-500 ease-in-out">
+              No monthly fees! INFAN only charges a small platform fee per unlock.
+            </AccordionContent>
+          </AccordionItem>
+          <AccordionItem value="q5">
+            <AccordionTrigger className="transition-all duration-300 hover:bg-[#6366f1]/10 focus:bg-[#6366f1]/20 rounded-lg px-4 py-3 text-lg font-semibold flex items-center gap-2 no-underline hover:no-underline focus:no-underline">
+              <HelpCircle className="w-5 h-5 text-[#6366f1] transition-colors duration-300 group-hover:text-white" />
+              Is my data secure?
+            </AccordionTrigger>
+            <AccordionContent className="transition-all duration-500 ease-in-out">
+              Yes, all data and payments are encrypted and protected with industry-standard security.
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </section>
 
       <LoginModal
@@ -137,7 +196,7 @@ const Index = () => {
       />
 
       {/* Footer with policy links */}
-      <footer className="bg-[#232336] border-t border-[#232336] mt-12">
+      <footer className="w-full bg-[#232336] text-white border-t border-[#6366f1]/10 py-6 mt-auto flex-shrink-0">
         <div className="container mx-auto px-4 py-6 flex flex-col md:flex-row justify-center md:justify-between items-center gap-2 text-sm text-white/70">
           <div className="flex flex-wrap gap-4 justify-center">
             <a href="/ContactUs" className="hover:text-[#6366f1] underline">Contact Us</a>
