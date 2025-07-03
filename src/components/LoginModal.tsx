@@ -6,12 +6,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 
 const LoginModal = ({ isOpen, onClose, onLogin }) => {
-  const [activeTab, setActiveTab] = useState('viewer');
   const [isLogin, setIsLogin] = useState(true);
   const [formData, setFormData] = useState({
     email: '',
@@ -46,29 +44,20 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
         userCred = await createUserWithEmailAndPassword(auth, formData.email, formData.password);
         // Store user details in Firestore
         const user = userCred.user;
-        if (activeTab === 'creator') {
-          await setDoc(doc(db, "creators", user.uid), {
-            uid: user.uid,
-            name: formData.name,
-            email: formData.email,
-            createdAt: new Date(),
-            walletBalance: 0
-          });
-        } else {
-          await setDoc(doc(db, "viewers", user.uid), {
-            uid: user.uid,
-            name: formData.name,
-            email: formData.email,
-            createdAt: new Date()
-          });
-        }
+        await setDoc(doc(db, "creators", user.uid), {
+          uid: user.uid,
+          name: formData.name,
+          email: formData.email,
+          createdAt: new Date(),
+          walletBalance: 0
+        });
       }
       const user = userCred.user;
       toast({
         title: "Success!",
         description: `Welcome ${user.email}!`,
       });
-      onLogin(user, activeTab);
+      onLogin(user);
     } catch (err) {
       toast({
         title: "Authentication Error",
@@ -84,127 +73,65 @@ const LoginModal = ({ isOpen, onClose, onLogin }) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md bg-[#232336] text-white border-0 shadow-xl">
         <DialogHeader>
-          <DialogTitle className="text-center text-xl font-bold text-orange-600">
-            Welcome to INFAN
+          <DialogTitle className="text-center text-xl font-bold text-[#6366f1]">
+            {isLogin ? 'Creator Login' : 'Join as Creator'}
           </DialogTitle>
         </DialogHeader>
-
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="viewer">Viewer</TabsTrigger>
-            <TabsTrigger value="creator">Creator</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="viewer">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-center">
-                  {isLogin ? 'Login as Viewer' : 'Join as Viewer'}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  {!isLogin && (
-                    <div>
-                      <Label htmlFor="name">Full Name</Label>
-                      <Input
-                        id="name"
-                        type="text"
-                        value={formData.name}
-                        onChange={(e) => handleInputChange('name', e.target.value)}
-                        placeholder="Enter your name"
-                      />
-                    </div>
-                  )}
-                  <div>
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      value={formData.email}
-                      onChange={(e) => handleInputChange('email', e.target.value)}
-                      placeholder="Enter your email"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="password">Password</Label>
-                    <Input
-                      id="password"
-                      type="password"
-                      value={formData.password}
-                      onChange={(e) => handleInputChange('password', e.target.value)}
-                      placeholder="Enter your password"
-                    />
-                  </div>
-                  <Button type="submit" className="w-full bg-orange-500 hover:bg-orange-600">
-                    {isLogin ? 'Login' : 'Create Account'}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="creator">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-center">
-                  {isLogin ? 'Login as Creator' : 'Join as Creator'}
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  {!isLogin && (
-                    <div>
-                      <Label htmlFor="creator-name">Full Name</Label>
-                      <Input
-                        id="creator-name"
-                        type="text"
-                        value={formData.name}
-                        onChange={(e) => handleInputChange('name', e.target.value)}
-                        placeholder="Enter your name"
-                      />
-                    </div>
-                  )}
-                  <div>
-                    <Label htmlFor="creator-email">Email</Label>
-                    <Input
-                      id="creator-email"
-                      type="email"
-                      value={formData.email}
-                      onChange={(e) => handleInputChange('email', e.target.value)}
-                      placeholder="Enter your email"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="creator-password">Password</Label>
-                    <Input
-                      id="creator-password"
-                      type="password"
-                      value={formData.password}
-                      onChange={(e) => handleInputChange('password', e.target.value)}
-                      placeholder="Enter your password"
-                    />
-                  </div>
-                  <Button type="submit" className="btn-orange w-full mt-2">
-                    {isLogin ? 'Login' : 'Create Creator Account'}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-
-        <div className="text-center mt-4">
-          <Button
-            variant="link"
-            onClick={() => setIsLogin(!isLogin)}
-            className="text-[#FF6A00] hover:underline font-medium"
-          >
-            {isLogin ? "Don't have an account? Sign up" : "Already have an account? Login"}
-          </Button>
-        </div>
+        <Card className="bg-[#232336] text-white border-0 shadow-xl">
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+              {!isLogin && (
+                <div>
+                  <Label htmlFor="creator-name">Full Name</Label>
+                  <Input
+                    id="creator-name"
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    placeholder="Enter your name"
+                    className="bg-[#2d2d3a] border border-[#232336] text-white font-semibold placeholder-white/30 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl transition"
+                  />
+                </div>
+              )}
+              <div>
+                <Label htmlFor="creator-email">Email</Label>
+                <Input
+                  id="creator-email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => handleInputChange('email', e.target.value)}
+                  placeholder="Enter your email"
+                  className="bg-[#2d2d3a] border border-[#232336] text-white font-semibold placeholder-white/30 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl transition"
+                />
+              </div>
+              <div>
+                <Label htmlFor="creator-password">Password</Label>
+                <Input
+                  id="creator-password"
+                  type="password"
+                  value={formData.password}
+                  onChange={(e) => handleInputChange('password', e.target.value)}
+                  placeholder="Enter your password"
+                  className="bg-[#2d2d3a] border border-[#232336] text-white font-semibold placeholder-white/30 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl transition"
+                />
+              </div>
+              <Button type="submit" className="bg-[#6366f1] text-white font-bold rounded-xl w-full mt-2">
+                {isLogin ? 'Login' : 'Create Creator Account'}
+              </Button>
+            </form>
+            <div className="text-center mt-4">
+              <Button
+                variant="link"
+                className="text-[#6366f1] underline"
+                onClick={() => setIsLogin((v) => !v)}
+              >
+                {isLogin ? "Don't have an account? Sign up" : "Already have an account? Login"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </DialogContent>
     </Dialog>
   );
