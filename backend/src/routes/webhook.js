@@ -72,6 +72,9 @@ router.post(
       // paymentData can be in req.body.data.payment or req.body.data (for some webhooks)
       let paymentData = webhookData.data?.payment || webhookData.data?.order || webhookData.data;
 
+      // Fix: Declare orderId at the top so it's available everywhere
+      const orderId = paymentData.order_id || webhookData.data?.order?.order_id;
+
       console.log('Extracted event:', event);
       console.log('Extracted paymentData:', JSON.stringify(paymentData, null, 2));
       console.log('Order ID from paymentData:', paymentData?.order_id);
@@ -146,7 +149,6 @@ router.post(
         }
 
         // If contentId or creatorId is still missing, fetch from Firestore using order_id
-        const orderId = paymentData.order_id || webhookData.data?.order?.order_id;
         if ((!contentId || !creatorId || !viewerId) && orderId) {
           try {
             console.log('Looking up orderMeta for order_id:', orderId);
@@ -210,18 +212,19 @@ router.post(
           }
         }
 
-        const amount = Number(paymentData.amount || paymentData.order_amount || paymentData.payment_amount);
-
-        console.log('Webhook payment event (audit only):', {
-          viewerId,
-          contentId,
-          creatorId,
-          amount,
-          event,
-          customerDetails: paymentData.customer_details || webhookData.data?.customer_details || {},
-          orderMeta,
-        });
-        // Do not update wallet or unlock here
+        // After extraction, update wallet if all required info is present
+        if (contentId && creatorId && viewerId) {
+          const amount = Number(paymentData.amount || paymentData.order_amount || paymentData.payment_amount);
+          const creatorShare = Math.round(amount * 0.88);
+          try {
+            await updateWallet(creatorId, creatorShare);
+            console.log('Creator wallet updated successfully from webhook.');
+          } catch (walletErr) {
+            console.error('Failed to update wallet from webhook:', walletErr);
+          }
+        } else {
+          console.error('Missing contentId, creatorId, or viewerId for wallet update', { contentId, creatorId, viewerId });
+        }
       } else {
         console.log('Webhook event not processed:', { event, hasPaymentData: !!paymentData });
       }
