@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import LoginModal from "@/components/LoginModal";
 import CreatorDashboard from "@/components/CreatorDashboard";
+import { getDoc, doc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 
 const Index = () => {
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -11,10 +13,17 @@ const Index = () => {
     return saved ? JSON.parse(saved) : null;
   });
 
-  const handleLogin = (user) => {
-    setCurrentUser(user);
+  const handleLogin = async (user) => {
+    const docSnap = await getDoc(doc(db, 'creators', user.uid));
+    if (docSnap.exists()) {
+      const creatorProfile = docSnap.data();
+      setCurrentUser(creatorProfile);
+      localStorage.setItem('currentUser', JSON.stringify(creatorProfile));
+    } else {
+      setCurrentUser(user);
+      localStorage.setItem('currentUser', JSON.stringify(user));
+    }
     setIsLoginOpen(false);
-    localStorage.setItem('currentUser', JSON.stringify(user));
   };
 
   const handleLogout = () => {

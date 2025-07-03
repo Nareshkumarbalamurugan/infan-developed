@@ -193,7 +193,8 @@ const CreatorDashboard = ({ user, onLogout }) => {
   };
 
   // Helper for profile URL
-  const profileUrl = `infan.com/u/${typeof user.name === 'string' ? user.name.toLowerCase() : ''}`;
+  const username = typeof user.name === 'string' && user.name.trim() && user.name !== 'new_creator' ? user.name.toLowerCase() : null;
+  const profileUrl = username ? `${window.location.origin}/u/${username}` : null;
   const handleCopyProfileUrl = () => {
     navigator.clipboard.writeText(profileUrl);
     toast({ title: 'Profile URL copied!' });
@@ -244,11 +245,18 @@ const CreatorDashboard = ({ user, onLogout }) => {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 px-2">
             <div className="flex items-center gap-2">
               <span className="text-white font-bold text-base md:text-lg">Your Profile URL:</span>
-              <span className="text-[#6366f1] font-bold text-base md:text-lg break-all">{profileUrl}</span>
+              {profileUrl ? (
+                <span className="text-[#6366f1] font-bold text-base md:text-lg break-all">{profileUrl}</span>
+              ) : (
+                <span className="text-red-500 font-bold text-base md:text-lg">Please set your profile name in Settings to generate your shareable link.</span>
+              )}
             </div>
-            <Button className="bg-[#6366f1] text-white font-bold rounded-xl shadow transition disabled:opacity-60 px-4 py-2 text-sm" onClick={handleCopyProfileUrl}>
-              <Share className="w-4 h-4 mr-1" /> Copy
-            </Button>
+            {profileUrl && (
+              <Button className="bg-[#6366f1] text-white font-bold rounded-xl shadow transition disabled:opacity-60 px-4 py-2 text-sm" onClick={handleCopyProfileUrl}>
+                <Share className="w-4 h-4 mr-1" /> Copy
+              </Button>
+            )}
+            <div className="text-white/60 text-sm mt-1">Share this link with your fans to let them unlock your content!</div>
           </div>
           {/* Glassy header cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-10">
