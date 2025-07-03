@@ -140,7 +140,7 @@ router.post('/verify-payment', async (req, res) => {
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
     // Update creator's wallet (add 88% of order amount)
-    await updateWallet(creatorId, order.order_amount);
+    // await updateWallet(creatorId, order.order_amount); // Only webhook should update wallet
     return res.json({ success: true, unlocked: true });
   } catch (err) {
     console.error('Verify payment error:', err.response?.data || err);
