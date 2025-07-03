@@ -7,6 +7,7 @@ export async function updateWallet(creatorId, amount) {
   // Admin cut
   const creatorAmount = amount * 0.88;
   const adminAmount = amount * 0.12;
+  console.log(`[updateWallet] creatorId: ${creatorId}, amount received: ${amount}, creatorAmount: ${creatorAmount}, adminAmount: ${adminAmount}`);
   const ref = db.collection('wallets').doc(creatorId);
   const adminRef = db.collection('wallets').doc('admin');
   await db.runTransaction(async (t) => {
