@@ -6,7 +6,7 @@ import paymentRoutes from './routes/payment.js';
 import payoutRoutes from './routes/payout.js';
 import webhookRoutes from './routes/webhook.js';
 import adminRoutes from './routes/admin.js';
-import { connectFirebase } from './lib/db.js';
+import { connectFirebase, db } from './lib/db.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
