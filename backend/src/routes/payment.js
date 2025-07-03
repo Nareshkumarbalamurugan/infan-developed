@@ -139,6 +139,9 @@ router.post('/verify-payment', async (req, res) => {
       paymentTime: admin.firestore.FieldValue.serverTimestamp(),
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
+    // Update creator's wallet (add 88% of order amount)
+    const creatorShare = Math.round(order.order_amount * 0.88);
+    await updateWallet(creatorId, creatorShare);
     return res.json({ success: true, unlocked: true });
   } catch (err) {
     console.error('Verify payment error:', err.response?.data || err);

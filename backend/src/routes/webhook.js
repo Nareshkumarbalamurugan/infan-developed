@@ -79,7 +79,7 @@ router.post(
 
       if ((event === 'PAYMENT_SUCCESS' || event === 'PAYMENT_SUCCESS_WEBHOOK') && paymentData) {
         // Extract viewerId/email and contentId from paymentData or order meta/notes
-        // Try to get order_meta from paymentData or req.body.data.order_meta
+        // (Keep all extraction and logging for audit)
         const orderMeta = paymentData.order_meta || webhookData.data?.order_meta || {};
         let contentId = null;
         let creatorId = null;
@@ -212,64 +212,16 @@ router.post(
 
         const amount = Number(paymentData.amount || paymentData.order_amount || paymentData.payment_amount);
 
-        console.log('Processing payment:', {
+        console.log('Webhook payment event (audit only):', {
           viewerId,
           contentId,
           creatorId,
           amount,
           event,
-          customerDetails,
-          orderData,
-          orderMeta
+          customerDetails: paymentData.customer_details || webhookData.data?.customer_details || {},
+          orderMeta,
         });
-
-        if (contentId && viewerId && creatorId) {
-          console.log('Creating unlock:', { viewerId, contentId });
-          await db.collection('unlocks').add({
-            viewerId,
-            contentId,
-            unlockedAt: admin.firestore.FieldValue.serverTimestamp(),
-          });
-          console.log('Unlock created successfully for viewer:', viewerId, 'and content:', contentId);
-
-          // Create payment record for tracking
-          if (amount) {
-            console.log('Creating payment record:', { viewerId, amount, creatorId, contentId });
-            await db.collection('payments').add({
-              viewerId,
-              creatorId,
-              contentId,
-              amount,
-              paymentId: webhookData.data?.payment?.cf_payment_id || 'unknown',
-              orderId: webhookData.data?.order?.order_id || 'unknown',
-              paymentStatus: webhookData.data?.payment?.payment_status || 'SUCCESS',
-              paymentMethod: webhookData.data?.payment?.payment_group || 'unknown',
-              paymentTime: admin.firestore.FieldValue.serverTimestamp(),
-              createdAt: admin.firestore.FieldValue.serverTimestamp(),
-            });
-            console.log('Payment record created successfully for viewer:', viewerId, 'and content:', contentId);
-          }
-        } else {
-          console.error('Missing contentId, creatorId, or viewerId', { contentId, creatorId, viewerId });
-          // Log the full webhook data for debugging
-          console.log('Full webhook data for debugging:', JSON.stringify(webhookData, null, 2));
-          return res.status(400).send('Missing contentId, creatorId, or viewerId');
-        }
-
-        // Revenue split: add 88% to creator's wallet
-        if (creatorId && amount) {
-          const creatorShare = Math.round(amount * 0.88);
-          console.log('Updating creator wallet:', { creatorId, creatorShare, amount });
-          try {
-            await updateWallet(creatorId, creatorShare);
-            console.log('Creator wallet updated successfully');
-          } catch (walletErr) {
-            console.error('Failed to update wallet:', walletErr);
-            return res.status(500).send('Failed to update wallet: ' + walletErr.message);
-          }
-        } else {
-          console.error('Missing creatorId or amount for wallet update', { creatorId, amount });
-        }
+        // Do not update wallet or unlock here
       } else {
         console.log('Webhook event not processed:', { event, hasPaymentData: !!paymentData });
       }
