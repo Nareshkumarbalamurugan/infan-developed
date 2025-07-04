@@ -11,7 +11,6 @@ import { Copy, Lock, Unlock, CheckCircle, Link2 } from 'lucide-react';
 
 const CreatorProfilePage = () => {
     const { username } = useParams();
-    const normalizedUsername = username ? username.toLowerCase() : '';
     const [creator, setCreator] = useState(null);
     const [contents, setContents] = useState([]);
     const [loginOpen, setLoginOpen] = useState(false);
@@ -39,9 +38,24 @@ const CreatorProfilePage = () => {
 
     useEffect(() => {
         const fetchCreator = async () => {
-            // Query for lowercase name
+            // Try to fetch by UID first
+            let snap;
+            try {
+                const docRef = doc(db, 'creators', username);
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    setCreator(docSnap.data());
+                    // Fetch content for this creator
+                    const contentQ = query(collection(db, 'contents'), where('creatorId', '==', docSnap.data().email));
+                    const contentSnap = await getDocs(contentQ);
+                    setContents(contentSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+                    return;
+                }
+            } catch (e) { }
+            // Fallback: legacy name-based lookup (case-insensitive)
+            const normalizedUsername = username ? username.toLowerCase() : '';
             const q = query(collection(db, 'creators'), where('name', '==', normalizedUsername));
-            const snap = await getDocs(q);
+            snap = await getDocs(q);
             if (!snap.empty) {
                 setCreator(snap.docs[0].data());
                 // Fetch content for this creator
@@ -51,7 +65,7 @@ const CreatorProfilePage = () => {
             }
         };
         fetchCreator();
-    }, [normalizedUsername]);
+    }, [username]);
 
     // Fetch unlocked content for this viewer with purchase date check
     useEffect(() => {

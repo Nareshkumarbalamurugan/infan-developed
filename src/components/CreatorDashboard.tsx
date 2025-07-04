@@ -193,8 +193,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
   };
 
   // Helper for profile URL
-  const username = typeof user.name === 'string' && user.name.trim() && user.name !== 'new_creator' ? user.name.toLowerCase() : null;
-  const profileUrl = username ? `${window.location.origin}/u/${username}` : null;
+  const profileUrl = user && user.uid ? `${window.location.origin}/u/${user.uid}` : null;
   const handleCopyProfileUrl = () => {
     navigator.clipboard.writeText(profileUrl);
     toast({ title: 'Profile URL copied!' });
