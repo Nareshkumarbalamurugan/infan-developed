@@ -5,26 +5,19 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CreditCard, Smartphone, Wallet } from 'lucide-react';
-import { useToast } from "@/hooks/use-toast";
+// import { useToast } from "@/hooks/use-toast"; // Remove toast usage
 
 
 const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
   const [selectedMethod, setSelectedMethod] = useState('cashfree');
   const [isProcessing, setIsProcessing] = useState(false);
-  const { toast } = useToast();
+  // const { toast } = useToast(); // Remove toast usage
 
   if (!content) return null;
 
   const handlePayment = async () => {
-    console.log("handlePayment called", content);
     setIsProcessing(true);
-    toast({
-      title: "Processing Payment...",
-      description: "Please wait while we process your payment",
-    });
     try {
-      // 1. Call backend to create Cashfree order
-      // Get the logged-in user's email
       const auth = getAuth();
       const user = auth.currentUser;
       const viewerEmail = user?.email || "test@example.com";
@@ -34,38 +27,23 @@ const PaymentModal = ({ isOpen, onClose, content, onPaymentSuccess }) => {
         notes: { contentId: content.id, contentTitle: content.title, viewerEmail },
       }) as any;
 
-      // 2. Open Cashfree v3 Checkout (correct usage)
       if (!window.Cashfree) {
-        toast({
-          title: "Payment Error",
-          description: "Cashfree SDK not loaded. Please refresh the page.",
-          variant: "destructive"
-        });
         setIsProcessing(false);
         return;
       }
-      // v3 SDK integration (Cashfree v3 Web SDK)
-      const cashfree = window.Cashfree({ mode: "production" }); // or "sandbox" as needed
+      const cashfree = window.Cashfree({ mode: "production" });
       cashfree.checkout({
         paymentSessionId: order.payment_session_id,
         redirectTarget: '_self',
       }).then((result) => {
         if (result && result.paymentDetails && result.paymentDetails.order && result.paymentDetails.order.status === 'PAID') {
           onPaymentSuccess(content.id);
-        } else {
-          toast({ title: 'Payment Failed', description: 'Payment was not successful.', variant: 'destructive' });
         }
         setIsProcessing(false);
-      }).catch((err) => {
-        toast({ title: 'Payment Failed', description: err.message || 'Please try again later', variant: 'destructive' });
+      }).catch(() => {
         setIsProcessing(false);
       });
     } catch (err) {
-      toast({
-        title: "Payment Failed",
-        description: err.message || "Please try again later",
-        variant: "destructive"
-      });
       setIsProcessing(false);
     }
   };
