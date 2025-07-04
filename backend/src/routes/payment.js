@@ -124,6 +124,7 @@ router.post('/verify-payment', async (req, res) => {
     await db.collection('unlocks').add({
       viewerId,
       contentId,
+      purchaseDate: admin.firestore.FieldValue.serverTimestamp(),
       unlockedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
     // Create payment record

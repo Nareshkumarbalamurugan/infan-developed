@@ -9,10 +9,11 @@ import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 const ViewerLoginModal = ({ isOpen, onClose, onLogin }) => {
-    if (!isOpen) return null;
     const [isLogin, setIsLogin] = useState(true);
     const [formData, setFormData] = useState({ email: '', password: '', name: '' });
     const { toast } = useToast();
+
+    if (!isOpen) return null;
 
     const handleSubmit = async (e) => {
         e.preventDefault();

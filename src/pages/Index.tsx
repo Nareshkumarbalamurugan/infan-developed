@@ -81,8 +81,19 @@ const Index = () => {
           <span className="inline-block mt-4 text-[#6366f1] font-semibold transition-all duration-500 animate-pulse">{highlights[highlightIndex]}</span>
         </div>
         <div className="flex flex-col md:flex-row gap-4 justify-center">
-          <Button className="bg-[#6366f1] hover:bg-[#4f46e5] text-white font-bold rounded-xl px-8 py-4 text-lg shadow-lg transition">Join as Creator</Button>
-          <Button variant="outline" className="border-[#6366f1] text-[#6366f1] hover:bg-[#232336]/20 font-bold rounded-xl px-8 py-4 text-lg shadow-lg transition">Explore as Fan</Button>
+          <Button
+            className="bg-[#6366f1] hover:bg-[#4f46e5] text-white font-bold rounded-xl px-8 py-4 text-lg shadow-lg transition"
+            onClick={() => setIsLoginOpen(true)}
+          >
+            Join as Creator
+          </Button>
+          <Button
+            variant="outline"
+            className="border-[#6366f1] text-[#6366f1] font-bold rounded-xl px-8 py-4 text-lg shadow-lg transition"
+            onClick={() => window.location.href = '/u/demo'}
+          >
+            Explore as Fan
+          </Button>
         </div>
       </section>
 

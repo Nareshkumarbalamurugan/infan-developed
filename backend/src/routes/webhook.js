@@ -212,11 +212,57 @@ router.post(
           }
         }
 
-        // After extraction, update wallet if all required info is present
+        // After extraction, update wallet and create unlock record if all required info is present
         if (contentId && creatorId && viewerId) {
           const amount = Number(paymentData.amount || paymentData.order_amount || paymentData.payment_amount);
+
+          // Update creator's wallet
           await updateWallet(creatorId, amount);
           console.log('Creator wallet updated successfully from webhook.');
+
+          // Increment earnings for the content
+          try {
+            await db.collection('contents').doc(contentId).update({
+              earnings: admin.firestore.FieldValue.increment(amount)
+            });
+            console.log('Content earnings incremented by', amount);
+          } catch (err) {
+            console.error('Failed to increment content earnings:', err);
+          }
+
+          // Check if unlock already exists
+          const unlockSnap = await db.collection('unlocks')
+            .where('viewerId', '==', viewerId)
+            .where('contentId', '==', contentId)
+            .limit(1).get();
+
+          if (unlockSnap.empty) {
+            // Create unlock record with purchase date
+            await db.collection('unlocks').add({
+              viewerId,
+              contentId,
+              purchaseDate: admin.firestore.FieldValue.serverTimestamp(),
+              unlockedAt: admin.firestore.FieldValue.serverTimestamp(),
+            });
+            console.log('Unlock record created successfully from webhook.');
+          } else {
+            console.log('Unlock record already exists for this viewer and content.');
+          }
+
+          // Create payment record
+          await db.collection('payments').add({
+            viewerId,
+            creatorId,
+            contentId,
+            amount: amount,
+            paymentId: paymentData.cf_payment_id || paymentData.payment_id || 'webhook_payment',
+            orderId: orderId,
+            paymentStatus: 'PAID',
+            paymentMethod: paymentData.payment_method || 'unknown',
+            paymentTime: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+          console.log('Payment record created successfully from webhook.');
         } else {
           console.error('Missing contentId, creatorId, or viewerId for wallet update', { contentId, creatorId, viewerId });
         }

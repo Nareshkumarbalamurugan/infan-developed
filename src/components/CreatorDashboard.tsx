@@ -460,10 +460,13 @@ const CreatorDashboard = ({ user, onLogout }) => {
                         <Button
                           onClick={handleWithdraw}
                           className="bg-[#6366f1] text-white font-bold rounded-xl shadow transition disabled:opacity-60 w-full"
-                          disabled={walletBalance <= 0}
+                          disabled={walletBalance < 500}
                         >
                           Withdraw to UPI
                         </Button>
+                        <div className="text-xs text-white/70 mt-2">
+                          Minimum withdrawal amount is ₹500
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -490,6 +493,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
                   <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
                     <div className="bg-[#232336] rounded shadow-lg p-6 min-w-[300px] max-w-[90vw]">
                       <h3 className="text-lg font-bold mb-2">Withdraw to UPI</h3>
+                      <div className="text-xs text-white/70 mb-2">Minimum withdrawal amount is ₹500</div>
                       <Input
                         placeholder="Enter your UPI ID"
                         value={withdrawUPI}
