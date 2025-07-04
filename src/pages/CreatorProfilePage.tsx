@@ -7,6 +7,7 @@ import PaymentModal from '../components/PaymentModal';
 import { db } from '../lib/firebase';
 import { collection, query, where, getDocs, getDoc, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { Copy, Lock, Unlock, CheckCircle, Link2 } from 'lucide-react';
 
 const CreatorProfilePage = () => {
     const { username } = useParams();
@@ -178,83 +179,115 @@ const CreatorProfilePage = () => {
         localStorage.removeItem('viewerUser');
     };
 
+    // Copy profile link
+    const handleCopyLink = () => {
+        const url = `${window.location.origin}/u/${creator.name?.toLowerCase()}`;
+        navigator.clipboard.writeText(url);
+        toast({ title: 'Profile link copied!', description: url });
+    };
+
+    // Responsive grid columns
+    const gridCols = visibleContent.length > 1 ? 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3' : 'grid-cols-1';
+
     return (
-        <div className="min-h-screen bg-[#18181b] text-white flex flex-col items-center px-2 py-8">
-            <div className="w-full max-w-3xl">
-                <div className="flex flex-col items-center mb-8 relative">
-                    {creator.avatarUrl && (
-                        <img src={creator.avatarUrl} alt={creator.name} className="w-24 h-24 rounded-full mb-4 border-4 border-[#6366f1]/30 shadow-lg" />
-                    )}
-                    <h1 className="text-3xl font-extrabold text-[#6366f1] mb-2">{creator.name}</h1>
-                    <div className="text-white/80 mb-2">{creator.bio || 'Creator on INFAN'}</div>
-                    <div className="text-sm text-white/50 mb-2">infan.onrender.com/u/{creator.name?.toLowerCase()}</div>
-                    {/* Logout button for viewer */}
-                    {viewer && (
-                        <Button
-                            onClick={handleViewerLogout}
-                            className="absolute top-0 right-0 bg-[#232336] border border-[#6366f1] text-[#6366f1] font-bold rounded-xl px-4 py-1 text-sm shadow transition hover:bg-[#6366f1] hover:text-white"
-                        >
-                            Logout
-                        </Button>
-                    )}
+        <div className="min-h-screen bg-gradient-to-br from-[#232336] to-[#18181b] text-white flex flex-col items-center px-2 py-8">
+            <div className="w-full max-w-4xl">
+                {/* Hero/Profile Section */}
+                <div className="flex flex-col items-center mb-10 relative bg-[#232336]/80 rounded-3xl shadow-2xl p-8 border border-emerald-500/10">
+                    <div className="relative mb-4">
+                        {creator.avatarUrl ? (
+                            <img src={creator.avatarUrl} alt={creator.name} className="w-32 h-32 rounded-full border-4 border-emerald-500/40 shadow-xl object-cover" />
+                        ) : (
+                            <div className="w-32 h-32 rounded-full bg-emerald-500/20 flex items-center justify-center text-5xl font-bold text-emerald-500 shadow-xl">
+                                {creator.name?.[0] || '?'}
+                            </div>
+                        )}
+                        {viewer && (
+                            <Button
+                                onClick={handleViewerLogout}
+                                className="absolute top-0 right-0 bg-[#232336] border border-emerald-500 text-emerald-500 font-bold rounded-xl px-4 py-1 text-sm shadow transition hover:bg-emerald-500 hover:text-white"
+                            >
+                                Logout
+                            </Button>
+                        )}
+                    </div>
+                    <h1 className="text-4xl font-extrabold text-emerald-500 mb-2 text-center drop-shadow">{creator.name}</h1>
+                    <div className="text-white/80 text-lg mb-2 text-center max-w-xl">{creator.bio || 'Creator on INFAN'}</div>
+                    <div className="flex items-center gap-2 mb-2">
+                        <span className="text-sm text-white/50">infan.onrender.com/u/{creator.name?.toLowerCase()}</span>
+                        <button onClick={handleCopyLink} className="ml-1 p-1 rounded hover:bg-emerald-500/20 transition" title="Copy profile link">
+                            <Link2 className="w-4 h-4 text-emerald-500" />
+                        </button>
+                    </div>
+                    {/* Optionally, add stats here in the future */}
                 </div>
 
-                <div className="space-y-6">
+                {/* Content Gallery */}
+                <div className={`grid ${gridCols} gap-8 mb-10`}>
                     {visibleContent.map(content => {
                         const isVideo = content.mediaUrl && content.mediaUrl.match(/\.(mp4|webm|ogg)(\?.*)?$/i);
                         const isUnlocked = unlockedContent.has(content.id);
-                        console.log('Rendering content', content.id, { isUnlocked, isVideo, mediaUrl: content.mediaUrl });
                         return (
-                            <Card key={content.id} className="bg-[#232336] text-white border border-white/20 rounded-2xl shadow-xl">
-                                <CardContent className="p-4 flex flex-col gap-2">
-                                    <div className="font-bold text-lg">{content.title}</div>
-                                    <div className="text-white/80 text-sm">{content.description}</div>
-
-                                    {content.mediaUrl && (
-                                        <div className="my-2">
-                                            {isVideo ? (
-                                                <div className="relative w-full h-40">
-                                                    <video
-                                                        ref={el => { if (el) videoRefs.current[content.id] = el; }}
-                                                        src={content.mediaUrl}
-                                                        className={`w-full h-40 object-cover rounded-xl ${!isUnlocked ? 'blur-sm brightness-95 pointer-events-none select-none' : ''}`}
-                                                        tabIndex={-1}
-                                                        autoPlay
-                                                        muted
-                                                        loop
-                                                        playsInline
-                                                    />
-                                                    {!isUnlocked && (
-                                                        <div className="absolute inset-0 flex items-center justify-center">
-                                                            <span className="bg-black/60 text-white px-3 py-1 rounded-xl text-lg font-bold">Locked Video</span>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            ) : (
-                                                <img src={content.mediaUrl} alt={content.title} className={`w-full h-40 object-cover rounded-xl ${!isUnlocked ? 'blur-sm' : ''}`} />
+                            <div key={content.id} className="relative group rounded-2xl overflow-hidden shadow-2xl border border-emerald-500/10 bg-[#232336]/80 flex flex-col">
+                                {/* Media */}
+                                <div className="relative w-full aspect-[4/3] bg-[#18181b] flex items-center justify-center">
+                                    {content.mediaUrl ? (
+                                        isVideo ? (
+                                            <video
+                                                ref={el => { if (el) videoRefs.current[content.id] = el; }}
+                                                src={content.mediaUrl}
+                                                className={`w-full h-full object-cover transition-all duration-300 ${!isUnlocked ? 'blur-md brightness-90 scale-105' : ''}`}
+                                                tabIndex={-1}
+                                                autoPlay
+                                                muted
+                                                loop
+                                                playsInline
+                                            />
+                                        ) : (
+                                            <img
+                                                src={content.mediaUrl}
+                                                alt={content.title}
+                                                className={`w-full h-full object-cover transition-all duration-300 ${!isUnlocked ? 'blur-md scale-105' : ''}`}
+                                            />
+                                        )
+                                    ) : (
+                                        <div className="w-full h-full flex items-center justify-center text-2xl text-emerald-500/60">No Media</div>
+                                    )}
+                                    {/* Glassmorphism overlay for locked */}
+                                    {!isUnlocked && (
+                                        <div className="absolute inset-0 bg-[#232336]/60 backdrop-blur-md flex flex-col items-center justify-center gap-2">
+                                            <Lock className="w-8 h-8 text-emerald-500 mb-1" />
+                                            <span className="text-lg font-bold text-white">Locked</span>
+                                            <Button className="bg-orange-400 text-white font-bold rounded-xl px-6 py-2 mt-2 shadow-lg hover:bg-orange-500 transition" onClick={() => handleUnlock(content)}>
+                                                Unlock for ₹{content.price}
+                                            </Button>
+                                        </div>
+                                    )}
+                                    {/* Unlocked badge */}
+                                    {isUnlocked && (
+                                        <div className="absolute top-2 left-2 bg-emerald-500/90 text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1 shadow">
+                                            <CheckCircle className="w-4 h-4" /> Unlocked
+                                            {unlockData[content.id] && (
+                                                <span className="ml-1 text-white/80">({unlockData[content.id].remainingDays}d left)</span>
                                             )}
                                         </div>
                                     )}
-                                    <div className="flex justify-between items-center mt-2">
-                                        <span className="text-[#6366f1] font-bold text-lg">₹{content.price}</span>
+                                </div>
+                                {/* Card Content */}
+                                <div className="flex-1 flex flex-col p-4 gap-2">
+                                    <div className="font-bold text-lg text-emerald-500 truncate" title={content.title}>{content.title}</div>
+                                    <div className="text-white/80 text-sm line-clamp-2 min-h-[2.5em]">{content.description}</div>
+                                    <div className="flex items-center justify-between mt-auto pt-2">
+                                        <span className="bg-emerald-500/10 text-emerald-500 font-bold px-3 py-1 rounded-full text-sm">₹{content.price}</span>
+                                        {/* Unlock button for mobile (if locked) */}
                                         {!isUnlocked && (
-                                            <Button className="bg-[#6366f1] text-white font-bold rounded-xl px-4 py-2" onClick={() => handleUnlock(content)}>
+                                            <Button className="bg-orange-400 text-white font-bold rounded-xl px-4 py-2 md:hidden" onClick={() => handleUnlock(content)}>
                                                 Unlock
                                             </Button>
                                         )}
-                                        {isUnlocked && (
-                                            <div className="text-green-400 text-sm font-medium flex items-center gap-1">
-                                                <span>✓ Unlocked</span>
-                                                {unlockData[content.id] && (
-                                                    <span className="text-xs text-green-300">
-                                                        ({unlockData[content.id].remainingDays} days left)
-                                                    </span>
-                                                )}
-                                            </div>
-                                        )}
                                     </div>
-                                </CardContent>
-                            </Card>
+                                </div>
+                            </div>
                         );
                     })}
                 </div>
@@ -264,7 +297,7 @@ const CreatorProfilePage = () => {
                     <div className="mt-8 text-center">
                         <Button
                             onClick={handleSeeMore}
-                            className="bg-[#6366f1] hover:bg-[#4f46e5] text-white font-bold rounded-xl px-8 py-4 text-lg shadow-lg transition"
+                            className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl px-8 py-4 text-lg shadow-lg transition"
                         >
                             {!viewer ? 'Login to See More' : 'See More Content'}
                         </Button>
@@ -278,8 +311,8 @@ const CreatorProfilePage = () => {
 
                 {/* Show unlocked content info for logged users */}
                 {viewer && unlockedContent.size > 0 && (
-                    <div className="mt-6 p-4 bg-[#232336] rounded-xl border border-[#6366f1]/20">
-                        <h3 className="text-[#6366f1] font-bold mb-2">Your Purchased Content</h3>
+                    <div className="mt-6 p-4 bg-[#232336] rounded-xl border border-emerald-500/20">
+                        <h3 className="text-emerald-500 font-bold mb-2">Your Purchased Content</h3>
                         <p className="text-white/80 text-sm">
                             You have {unlockedContent.size} unlocked item{unlockedContent.size > 1 ? 's' : ''} that you can access for {PURCHASE_ACCESS_DAYS} days from purchase date.
                         </p>

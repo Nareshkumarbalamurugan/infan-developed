@@ -268,7 +268,7 @@ router.post(
         }
       } else {
         console.log('Webhook event not processed:', { event, hasPaymentData: !!paymentData });
-      }
+        }
 
       res.status(200).send('OK');
     } catch (err) {

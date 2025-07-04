@@ -230,4 +230,9 @@ router.post('/withdrawals/payment-done', requireAdmin, async (req, res) => {
     }
 });
 
+// Health check endpoint
+router.get('/health', (req, res) => {
+    res.json({ status: 'ok' });
+});
+
 export default router; 
