@@ -506,12 +506,12 @@ const CreatorDashboard = ({ user, onLogout }) => {
                         placeholder="Enter your UPI ID"
                         value={withdrawUPI}
                         onChange={e => setWithdrawUPI(e.target.value)}
-                        className="mb-2"
+                        className="mb-2 bg-[#18181b] border border-[#6366f1] text-white placeholder-white/60 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl"
                       />
                       {withdrawError && <div className="text-red-600 mb-2">{withdrawError}</div>}
                       {withdrawSuccess && <div className="text-green-600 mb-2">{withdrawSuccess}</div>}
                       <div className="flex gap-2 justify-end">
-                        <Button variant="outline" onClick={() => setWithdrawModal(false)}>Cancel</Button>
+                        <Button variant="outline" onClick={() => setWithdrawModal(false)} className="border border-white text-white hover:bg-white hover:text-[#232336]">Cancel</Button>
                         <Button onClick={submitWithdraw} disabled={withdrawLoading} className="bg-[#6366f1] text-white font-bold rounded-xl shadow transition disabled:opacity-60">
                           {withdrawLoading ? 'Processing...' : 'Submit'}
                         </Button>
