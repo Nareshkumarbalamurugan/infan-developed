@@ -60,8 +60,8 @@ const ContentView = () => {
   if (!unlocked) return <div className="text-center mt-20 text-orange-500">You have not unlocked this content yet. Please purchase to access.</div>;
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-orange-50 to-white">
-      <Card className="max-w-xl w-full shadow-xl border border-orange-200 bg-white rounded-2xl">
+    <div className="flex justify-center items-center min-h-screen bg-gradient-to-br from-orange-50 to-white px-2">
+      <Card className="max-w-lg w-full shadow-xl border border-orange-200 bg-white rounded-2xl mx-auto">
         <CardHeader>
           <CardTitle className="text-2xl font-bold text-[#22223B]">{content.title}</CardTitle>
           <div className="text-base text-[#4B5563] mb-2">{content.description}</div>
@@ -69,9 +69,9 @@ const ContentView = () => {
         <CardContent>
           {content.mediaUrl && (
             content.mediaUrl.match(/\.(mp4|webm|ogg)(\?.*)?$/i) ? (
-              <video src={content.mediaUrl} controls className="w-full rounded-lg mb-4" />
+              <video src={content.mediaUrl} controls className="w-full max-w-full rounded-lg mb-4" />
             ) : (
-              <img src={content.mediaUrl} alt={content.title} className="w-full rounded-lg mb-4" />
+              <img src={content.mediaUrl} alt={content.title} className="w-full max-w-full rounded-lg mb-4" />
             )
           )}
           {content.mediaUrl && (
