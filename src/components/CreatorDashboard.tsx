@@ -200,6 +200,15 @@ const CreatorDashboard = ({ user, onLogout }) => {
     toast({ title: 'Profile URL copied!' });
   };
 
+  // When saving/updating profile, always store name in lowercase
+  async function saveProfile(updates) {
+    const { db } = await import("../lib/firebase");
+    const { doc, updateDoc } = await import("firebase/firestore");
+    const updatesWithLower = { ...updates };
+    if (updatesWithLower.name) updatesWithLower.name = updatesWithLower.name.toLowerCase();
+    await updateDoc(doc(db, 'creators', user.uid), updatesWithLower);
+  }
+
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[#18181b]">
       {/* Mobile Topbar */}

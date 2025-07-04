@@ -11,6 +11,7 @@ import { Copy, Lock, Unlock, CheckCircle, Link2 } from 'lucide-react';
 
 const CreatorProfilePage = () => {
     const { username } = useParams();
+    const normalizedUsername = username ? username.toLowerCase() : '';
     const [creator, setCreator] = useState(null);
     const [contents, setContents] = useState([]);
     const [loginOpen, setLoginOpen] = useState(false);
@@ -38,8 +39,8 @@ const CreatorProfilePage = () => {
 
     useEffect(() => {
         const fetchCreator = async () => {
-            // Assume username is unique and stored in 'creators' collection
-            const q = query(collection(db, 'creators'), where('name', '==', username));
+            // Query for lowercase name
+            const q = query(collection(db, 'creators'), where('name', '==', normalizedUsername));
             const snap = await getDocs(q);
             if (!snap.empty) {
                 setCreator(snap.docs[0].data());
@@ -50,7 +51,7 @@ const CreatorProfilePage = () => {
             }
         };
         fetchCreator();
-    }, [username]);
+    }, [normalizedUsername]);
 
     // Fetch unlocked content for this viewer with purchase date check
     useEffect(() => {
@@ -268,13 +269,13 @@ const CreatorProfilePage = () => {
                                     className="relative group rounded-2xl overflow-hidden shadow border border-emerald-100 bg-white flex flex-col transition-all duration-300 hover:scale-[1.025] hover:shadow-lg"
                                 >
                                     {/* Media */}
-                                    <div className="relative w-full aspect-[4/3] bg-gray-100 flex items-center justify-center">
+                                    <div className="relative w-full aspect-[4/3] max-h-64 bg-gray-100 flex items-center justify-center overflow-hidden">
                                         {content.mediaUrl ? (
                                             isVideo ? (
                                                 <video
                                                     ref={el => { if (el) videoRefs.current[content.id] = el; }}
                                                     src={content.mediaUrl}
-                                                    className={`w-full h-full object-cover transition-all duration-300 ${!isUnlocked ? 'blur-[2px] brightness-95 scale-105 grayscale' : ''}`}
+                                                    className={`w-full h-full max-h-64 object-cover rounded-lg transition-all duration-300 ${!isUnlocked ? 'blur-[2px] brightness-95 scale-105 grayscale' : ''}`}
                                                     tabIndex={-1}
                                                     autoPlay
                                                     muted
@@ -285,7 +286,7 @@ const CreatorProfilePage = () => {
                                                 <img
                                                     src={content.mediaUrl}
                                                     alt={content.title}
-                                                    className={`w-full h-full object-cover transition-all duration-300 ${!isUnlocked ? 'blur-[2px] scale-105 grayscale' : ''}`}
+                                                    className={`w-full h-full max-h-64 object-cover rounded-lg transition-all duration-300 ${!isUnlocked ? 'blur-[2px] scale-105 grayscale' : ''}`}
                                                 />
                                             )
                                         ) : (
