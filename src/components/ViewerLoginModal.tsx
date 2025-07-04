@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { auth, db } from '../lib/firebase';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
@@ -12,6 +12,10 @@ const ViewerLoginModal = ({ isOpen, onClose, onLogin }) => {
     const [isLogin, setIsLogin] = useState(true);
     const [formData, setFormData] = useState({ email: '', password: '', name: '' });
     const { toast } = useToast();
+    const [showReset, setShowReset] = useState(false);
+    const [resetEmail, setResetEmail] = useState('');
+    const [resetSent, setResetSent] = useState(false);
+    const [resetError, setResetError] = useState('');
 
     if (!isOpen) return null;
 
@@ -49,53 +53,101 @@ const ViewerLoginModal = ({ isOpen, onClose, onLogin }) => {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-            <div className="bg-[#232336] rounded-2xl shadow-2xl p-8 w-full max-w-sm relative">
-                <button className="absolute top-3 right-3 text-white/60 hover:text-white" onClick={onClose}>&times;</button>
-                <h2 className="text-2xl font-bold mb-4 text-[#6366f1]">Viewer Login</h2>
-                <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-                    {!isLogin && (
+            <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-sm relative border border-emerald-100">
+                <button className="absolute top-3 right-3 text-gray-400 hover:text-emerald-500 text-2xl font-bold" onClick={onClose}>&times;</button>
+                <h2 className="text-2xl font-extrabold mb-4 text-emerald-600 text-center">Viewer Login</h2>
+                {!showReset ? (
+                    <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+                        {!isLogin && (
+                            <div>
+                                <Label htmlFor="viewer-name">Full Name</Label>
+                                <Input
+                                    id="viewer-name"
+                                    type="text"
+                                    value={formData.name}
+                                    onChange={e => handleInputChange('name', e.target.value)}
+                                    placeholder="Enter your name"
+                                    className="bg-gray-50 border border-emerald-100 text-emerald-900 font-semibold placeholder-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200 rounded-xl transition"
+                                />
+                            </div>
+                        )}
                         <div>
-                            <Label htmlFor="viewer-name">Full Name</Label>
+                            <Label htmlFor="viewer-email">Email</Label>
                             <Input
-                                id="viewer-name"
-                                type="text"
-                                value={formData.name}
-                                onChange={e => handleInputChange('name', e.target.value)}
-                                placeholder="Enter your name"
-                                className="bg-[#2d2d3a] border border-[#232336] text-white font-semibold placeholder-white/30 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl transition"
+                                id="viewer-email"
+                                type="email"
+                                value={formData.email}
+                                onChange={e => handleInputChange('email', e.target.value)}
+                                placeholder="Enter your email"
+                                className="bg-gray-50 border border-emerald-100 text-emerald-900 font-semibold placeholder-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200 rounded-xl transition"
                             />
                         </div>
-                    )}
-                    <div>
-                        <Label htmlFor="viewer-email">Email</Label>
-                        <Input
-                            id="viewer-email"
-                            type="email"
-                            value={formData.email}
-                            onChange={e => handleInputChange('email', e.target.value)}
-                            placeholder="Enter your email"
-                            className="bg-[#2d2d3a] border border-[#232336] text-white font-semibold placeholder-white/30 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl transition"
-                        />
-                    </div>
-                    <div>
-                        <Label htmlFor="viewer-password">Password</Label>
-                        <Input
-                            id="viewer-password"
-                            type="password"
-                            value={formData.password}
-                            onChange={e => handleInputChange('password', e.target.value)}
-                            placeholder="Enter your password"
-                            className="bg-[#2d2d3a] border border-[#232336] text-white font-semibold placeholder-white/30 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl transition"
-                        />
-                    </div>
-                    <Button type="submit" className="bg-[#6366f1] text-white font-bold rounded-xl w-full mt-2">
-                        {isLogin ? 'Login' : 'Create Viewer Account'}
-                    </Button>
-                </form>
+                        <div>
+                            <Label htmlFor="viewer-password">Password</Label>
+                            <Input
+                                id="viewer-password"
+                                type="password"
+                                value={formData.password}
+                                onChange={e => handleInputChange('password', e.target.value)}
+                                placeholder="Enter your password"
+                                className="bg-gray-50 border border-emerald-100 text-emerald-900 font-semibold placeholder-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200 rounded-xl transition"
+                            />
+                        </div>
+                        <div className="text-right mb-2">
+                            <button
+                                type="button"
+                                className="text-sm text-emerald-600 hover:underline bg-transparent border-0 p-0"
+                                onClick={() => { setShowReset(true); setResetSent(false); setResetEmail(''); setResetError(''); }}
+                            >
+                                Forgot Password?
+                            </button>
+                        </div>
+                        <Button type="submit" className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl w-full mt-2 shadow">
+                            {isLogin ? 'Login' : 'Create Viewer Account'}
+                        </Button>
+                    </form>
+                ) : (
+                    <form
+                        onSubmit={async e => {
+                            e.preventDefault();
+                            setResetError('');
+                            setResetSent(false);
+                            try {
+                                await sendPasswordResetEmail(auth, resetEmail);
+                                setResetSent(true);
+                            } catch (err) {
+                                setResetError(err.message);
+                            }
+                        }}
+                        className="space-y-4 mt-4"
+                    >
+                        <div>
+                            <Label htmlFor="reset-email">Email</Label>
+                            <Input
+                                id="reset-email"
+                                type="email"
+                                value={resetEmail}
+                                onChange={e => setResetEmail(e.target.value)}
+                                placeholder="Enter your email"
+                                className="bg-gray-50 border border-emerald-100 text-emerald-900 font-semibold placeholder-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200 rounded-xl transition"
+                            />
+                        </div>
+                        <Button type="submit" className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl w-full mt-2 shadow">
+                            Send Reset Email
+                        </Button>
+                        {resetSent && <div className="text-green-400 mt-2 text-center">Reset email sent!</div>}
+                        {resetError && <div className="text-red-400 mt-2 text-center text-sm">{resetError}</div>}
+                        <div className="mt-2 text-right">
+                            <button type="button" className="text-sm text-emerald-600 hover:underline bg-transparent border-0 p-0" onClick={() => setShowReset(false)}>
+                                Back to Login
+                            </button>
+                        </div>
+                    </form>
+                )}
                 <div className="text-center mt-4">
                     <Button
                         variant="link"
-                        className="text-[#6366f1] underline"
+                        className="text-emerald-600 underline"
                         onClick={() => setIsLogin((v) => !v)}
                     >
                         {isLogin ? "Don't have an account? Sign up" : "Already have an account? Login"}
