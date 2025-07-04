@@ -543,10 +543,12 @@ const CreatorDashboard = ({ user, onLogout }) => {
 };
 
 function EditableProfile({ user, hideUpi }) {
-  const [profile, setProfile] = useState({ name: user.name || '', email: user.email });
+  const [profile, setProfile] = useState({ name: user.name || '', email: user.email, avatarUrl: user.avatarUrl || '' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
   const { toast } = useToast();
+  const [selectedAvatarFile, setSelectedAvatarFile] = useState(null);
 
   // Fetch latest profile from Firestore on mount
   useEffect(() => {
@@ -555,12 +557,13 @@ function EditableProfile({ user, hideUpi }) {
       try {
         const { db } = await import("../lib/firebase");
         const { doc, getDoc } = await import("firebase/firestore");
-        const snap = await getDoc(doc(db, "creators", user.email));
+        const snap = await getDoc(doc(db, "creators", user.uid));
         if (snap.exists()) {
           const data = snap.data();
           setProfile({
             name: data.name || '',
             email: data.email || user.email,
+            avatarUrl: data.avatarUrl || '',
           });
         }
       } catch (err) {
@@ -570,7 +573,33 @@ function EditableProfile({ user, hideUpi }) {
       }
     }
     fetchProfile();
-  }, [user.email]);
+  }, [user.uid]);
+
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    setSelectedAvatarFile(file);
+    if (!file.type.startsWith('image/')) {
+      toast({ title: 'Only image files allowed', variant: 'destructive' });
+      return;
+    }
+    setAvatarUploading(true);
+    try {
+      const { storage, db } = await import("../lib/firebase");
+      const { ref, uploadBytes, getDownloadURL } = await import("firebase/storage");
+      const { doc, setDoc } = await import("firebase/firestore");
+      const fileRef = ref(storage, `avatars/${user.uid}_${Date.now()}_${file.name}`);
+      await uploadBytes(fileRef, file);
+      const url = await getDownloadURL(fileRef);
+      setProfile(p => ({ ...p, avatarUrl: url }));
+      await setDoc(doc(db, "creators", user.uid), { avatarUrl: url }, { merge: true });
+      toast({ title: 'Profile picture updated!' });
+    } catch (err) {
+      toast({ title: 'Failed to upload avatar', description: err.message || String(err), variant: 'destructive' });
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -578,9 +607,10 @@ function EditableProfile({ user, hideUpi }) {
     try {
       const { db } = await import("../lib/firebase");
       const { doc, setDoc } = await import("firebase/firestore");
-      await setDoc(doc(db, "creators", user.email), {
+      await setDoc(doc(db, "creators", user.uid), {
         name: profile.name,
         email: user.email,
+        avatarUrl: profile.avatarUrl || '',
       }, { merge: true });
       toast({ title: "Profile updated!" });
     } catch (err) {
@@ -595,6 +625,24 @@ function EditableProfile({ user, hideUpi }) {
   return (
     <form onSubmit={handleSave} className="space-y-8 card max-w-lg mx-auto mt-8">
       <div className="grid gap-6">
+        <div className="border-b pb-6 flex flex-col items-center">
+          <Label className="text-base font-bold mb-1 text-white/80">Profile Picture</Label>
+          <div className="mb-2">
+            {profile.avatarUrl ? (
+              <img src={profile.avatarUrl} alt="avatar" className="w-24 h-24 rounded-full object-cover border-4 border-[#6366f1] shadow" />
+            ) : (
+              <div className="w-24 h-24 rounded-full bg-gray-300 flex items-center justify-center text-3xl font-bold text-white shadow">{profile.name?.[0] || '?'}</div>
+            )}
+          </div>
+          <label htmlFor="avatar-upload" className="inline-block bg-gradient-to-r from-indigo-700 to-purple-800 hover:from-indigo-900 hover:to-purple-900 text-white font-bold rounded-xl px-5 py-2 mt-2 cursor-pointer shadow transition-all duration-200">
+            {avatarUploading ? 'Uploading...' : 'Choose File'}
+            <input id="avatar-upload" type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" />
+          </label>
+          {selectedAvatarFile && !avatarUploading && (
+            <div className="text-xs text-white/70 mt-1">{selectedAvatarFile.name}</div>
+          )}
+          {avatarUploading && <div className="text-xs text-white/70 mt-1">Uploading...</div>}
+        </div>
         <div className="border-b pb-6">
           <Label className="text-base font-bold mb-1 text-white/80">Name</Label>
           <Input className="bg-[#2d2d3a] border border-[#232336] text-white font-semibold placeholder-white/30 focus:border-[#6366f1] focus:ring-2 focus:ring-[#6366f1] rounded-xl transition" value={profile.name} onChange={e => setProfile(p => ({ ...p, name: e.target.value }))} placeholder="Enter your name" />
