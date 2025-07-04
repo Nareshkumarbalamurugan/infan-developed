@@ -511,7 +511,7 @@ const CreatorDashboard = ({ user, onLogout }) => {
                       {withdrawError && <div className="text-red-600 mb-2">{withdrawError}</div>}
                       {withdrawSuccess && <div className="text-green-600 mb-2">{withdrawSuccess}</div>}
                       <div className="flex gap-2 justify-end">
-                        <Button variant="outline" onClick={() => setWithdrawModal(false)} className="border border-white text-white hover:bg-white hover:text-[#232336]">Cancel</Button>
+                        <Button variant="outline" onClick={() => setWithdrawModal(false)} className="border border-white text-black hover:bg-white hover:text-[#232336]">Cancel</Button>
                         <Button onClick={submitWithdraw} disabled={withdrawLoading} className="bg-[#6366f1] text-white font-bold rounded-xl shadow transition disabled:opacity-60">
                           {withdrawLoading ? 'Processing...' : 'Submit'}
                         </Button>
