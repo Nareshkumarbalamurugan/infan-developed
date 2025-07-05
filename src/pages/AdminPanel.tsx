@@ -199,10 +199,6 @@ export default function AdminPanel() {
                 {active === 'dashboard' && stats && (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                         <div className="bg-white rounded-xl shadow p-6 flex flex-col items-center">
-                            <div className="text-2xl font-bold">{stats.users}</div>
-                            <div className="text-gray-500">Total Users</div>
-                        </div>
-                        <div className="bg-white rounded-xl shadow p-6 flex flex-col items-center">
                             <div className="text-2xl font-bold">{stats.payments}</div>
                             <div className="text-gray-500">Total Payments</div>
                         </div>

@@ -53,9 +53,9 @@ const ViewerLoginModal = ({ isOpen, onClose, onLogin }) => {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-            <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-sm relative border border-emerald-100">
-                <button className="absolute top-3 right-3 text-gray-400 hover:text-emerald-500 text-2xl font-bold" onClick={onClose}>&times;</button>
-                <h2 className="text-2xl font-extrabold mb-4 text-emerald-600 text-center">Viewer Login</h2>
+            <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-sm relative border border-indigo-200">
+                <button className="absolute top-3 right-3 text-gray-400 hover:text-purple-600 text-2xl font-bold" onClick={onClose}>&times;</button>
+                <h2 className="text-2xl font-extrabold mb-4 text-indigo-700 text-center">Viewer Login</h2>
                 {!showReset ? (
                     <form onSubmit={handleSubmit} className="space-y-4 mt-4">
                         {!isLogin && (
@@ -67,7 +67,7 @@ const ViewerLoginModal = ({ isOpen, onClose, onLogin }) => {
                                     value={formData.name}
                                     onChange={e => handleInputChange('name', e.target.value)}
                                     placeholder="Enter your name"
-                                    className="bg-gray-50 border border-emerald-100 text-emerald-900 font-semibold placeholder-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200 rounded-xl transition"
+                                    className="bg-gray-50 border border-indigo-200 text-indigo-900 font-semibold placeholder-gray-400 focus:border-indigo-400 focus:ring-2 focus:ring-purple-200 rounded-xl transition"
                                 />
                             </div>
                         )}
@@ -79,7 +79,7 @@ const ViewerLoginModal = ({ isOpen, onClose, onLogin }) => {
                                 value={formData.email}
                                 onChange={e => handleInputChange('email', e.target.value)}
                                 placeholder="Enter your email"
-                                className="bg-gray-50 border border-emerald-100 text-emerald-900 font-semibold placeholder-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200 rounded-xl transition"
+                                className="bg-gray-50 border border-indigo-200 text-indigo-900 font-semibold placeholder-gray-400 focus:border-indigo-400 focus:ring-2 focus:ring-purple-200 rounded-xl transition"
                             />
                         </div>
                         <div>
@@ -90,19 +90,19 @@ const ViewerLoginModal = ({ isOpen, onClose, onLogin }) => {
                                 value={formData.password}
                                 onChange={e => handleInputChange('password', e.target.value)}
                                 placeholder="Enter your password"
-                                className="bg-gray-50 border border-emerald-100 text-emerald-900 font-semibold placeholder-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200 rounded-xl transition"
+                                className="bg-gray-50 border border-indigo-200 text-indigo-900 font-semibold placeholder-gray-400 focus:border-indigo-400 focus:ring-2 focus:ring-purple-200 rounded-xl transition"
                             />
                         </div>
                         <div className="text-right mb-2">
                             <button
                                 type="button"
-                                className="text-sm text-emerald-600 hover:underline bg-transparent border-0 p-0"
+                                className="text-sm text-purple-700 hover:underline bg-transparent border-0 p-0"
                                 onClick={() => { setShowReset(true); setResetSent(false); setResetEmail(''); setResetError(''); }}
                             >
                                 Forgot Password?
                             </button>
                         </div>
-                        <Button type="submit" className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl w-full mt-2 shadow">
+                        <Button type="submit" className="bg-gradient-to-r from-indigo-700 to-purple-800 hover:from-indigo-900 hover:to-purple-900 text-white font-bold rounded-xl w-full mt-2 shadow">
                             {isLogin ? 'Login' : 'Create Viewer Account'}
                         </Button>
                     </form>
@@ -129,16 +129,16 @@ const ViewerLoginModal = ({ isOpen, onClose, onLogin }) => {
                                 value={resetEmail}
                                 onChange={e => setResetEmail(e.target.value)}
                                 placeholder="Enter your email"
-                                className="bg-gray-50 border border-emerald-100 text-emerald-900 font-semibold placeholder-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-200 rounded-xl transition"
+                                className="bg-gray-50 border border-indigo-200 text-indigo-900 font-semibold placeholder-gray-400 focus:border-indigo-400 focus:ring-2 focus:ring-purple-200 rounded-xl transition"
                             />
                         </div>
-                        <Button type="submit" className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl w-full mt-2 shadow">
+                        <Button type="submit" className="bg-gradient-to-r from-indigo-700 to-purple-800 hover:from-indigo-900 hover:to-purple-900 text-white font-bold rounded-xl w-full mt-2 shadow">
                             Send Reset Email
                         </Button>
-                        {resetSent && <div className="text-green-400 mt-2 text-center">Reset email sent!</div>}
+                        {resetSent && <div className="text-purple-400 mt-2 text-center">Reset email sent!</div>}
                         {resetError && <div className="text-red-400 mt-2 text-center text-sm">{resetError}</div>}
                         <div className="mt-2 text-right">
-                            <button type="button" className="text-sm text-emerald-600 hover:underline bg-transparent border-0 p-0" onClick={() => setShowReset(false)}>
+                            <button type="button" className="text-sm text-purple-700 hover:underline bg-transparent border-0 p-0" onClick={() => setShowReset(false)}>
                                 Back to Login
                             </button>
                         </div>
@@ -147,7 +147,7 @@ const ViewerLoginModal = ({ isOpen, onClose, onLogin }) => {
                 <div className="text-center mt-4">
                     <Button
                         variant="link"
-                        className="text-emerald-600 underline"
+                        className="text-purple-700 underline"
                         onClick={() => setIsLogin((v) => !v)}
                     >
                         {isLogin ? "Don't have an account? Sign up" : "Already have an account? Login"}
